@@ -18,8 +18,6 @@ export const TEXTURE = path.join(globeDir, 'earth-night.jpg');
 export const OUTPUT = path.join(globeDir, 'teaser-earth.webp');
 const WEBP_QUALITY = 85;
 
-// The ffmpeg filter that turns the equirectangular texture into an
-// orthographic hemisphere centred on `view`, transparent outside the disc.
 // A 180° orthographic lens places a point at angle c from the centre at
 // r = R·sin(c): the same mapping as src/jet/projection.ts's orthographic().
 export const teaserFilter = (
@@ -34,7 +32,6 @@ export const teaserFilter = (
     'interp=lanczos:alpha_mask=1'
   ].join(':');
 
-// Runs ffmpeg with the teaser filter: equirectangular `input` → RGBA PNG.
 export const renderPng = (
   input: string,
   output: string,

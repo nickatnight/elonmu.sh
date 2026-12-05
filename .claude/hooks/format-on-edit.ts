@@ -33,8 +33,6 @@ if (filePath !== null && isBiomeTarget(filePath, projectDir)) {
     [
       biome,
       'check',
-      // Formatting, sorted imports and safe lint fixes: what format:check
-      // and lint enforce in CI.
       '--write',
       '--error-on-warnings',
       '--files-ignore-unknown=true',

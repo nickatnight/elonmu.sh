@@ -19,14 +19,11 @@ const PLACES_FILE = path.join(import.meta.dir, '../src/jet/places/places.json');
 const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
 const USER_AGENT = 'elonmu.sh-geocode-places/1.0 (+https://elonmu.sh)';
 
-// Distinct names not yet in the gazetteer, in first-seen order.
 export const missingPlaces = (
   names: readonly string[],
   known: Gazetteer
 ): string[] => [...new Set(names)].filter((name) => !(name in known));
 
-// `known` plus any new entries from `found`, keys sorted for stable diffs.
-// Existing entries win, so hand-corrected coordinates are never overwritten.
 export const mergePlaces = (
   known: Gazetteer,
   found: Gazetteer
@@ -58,7 +55,6 @@ const httpGet = async <T>(url: string): Promise<T> => {
   return (await res.json()) as T;
 };
 
-// Every place named in bot posts since `since`, via the adapter's own client.
 const postedPlaces = async (since: Date): Promise<string[]> => {
   const posts = await new BlueskyFeedClient(httpGet).postsSince(since);
 

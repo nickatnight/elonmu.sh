@@ -72,8 +72,6 @@ export const createApp = ({
   app.locals.services = services;
   app.locals.teaserSize = TEASER_SIZE;
 
-  app.use(express.json());
-
   app.use(compression());
 
   app.use(

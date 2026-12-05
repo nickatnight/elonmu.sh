@@ -1,6 +1,5 @@
 import axios from 'axios';
-import { version } from '../../package.json';
-import type { GetJson, HttpConfig } from '../http-config';
+import { type GetJson, type HttpConfig, USER_AGENT } from '../http-config';
 import type { Clock, HttpGet, Logger } from '../ports';
 import { CachedPageviewSource } from './cached-pageview-source';
 import { HypeService } from './hype.service';
@@ -20,7 +19,7 @@ const WIKIMEDIA_CONFIG: HttpConfig = {
   maxContentLength: 1_000_000,
   maxRedirects: 0,
   headers: {
-    'User-Agent': `elonmu.sh/${version} (https://github.com/nickatnight/elonmu.sh)`
+    'User-Agent': USER_AGENT
   }
 };
 

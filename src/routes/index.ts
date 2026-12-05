@@ -47,8 +47,11 @@ export const register = (
   app: express.Application,
   { jet, hype, doge, news, starlink }: RouteDeps
 ) => {
+  let lastTeaser: Teaser | null = null;
+
   app.get('/', async (_req, res) => {
-    res.render('index', { teaser: await teaserWithin(jet, TEASER_WAIT_MS) });
+    lastTeaser = (await teaserWithin(jet, TEASER_WAIT_MS)) ?? lastTeaser;
+    res.render('index', { teaser: lastTeaser });
   });
 
   newsRoutes.register(app, news);
