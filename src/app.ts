@@ -50,6 +50,7 @@ export type AppDeps = {
   news?: NewsQuery;
   starlink?: StarlinkQuery;
   services?: readonly Service[];
+  umamiWebsiteId?: string;
 };
 
 export const createApp = ({
@@ -58,19 +59,21 @@ export const createApp = ({
   doge = createDogeModule(),
   news = createNewsModule(),
   starlink = createStarlinkModule(),
-  services = SERVICES
+  services = SERVICES,
+  umamiWebsiteId
 }: AppDeps = {}): express.Express => {
   const app = express();
 
   app.disable('x-powered-by');
 
-  app.use(securityHeaders);
+  app.use(securityHeaders(umamiWebsiteId));
 
   app.set('views', path.join(__dirname, 'views'));
   app.set('view engine', 'ejs');
   app.locals.asset = assetUrl;
   app.locals.services = services;
   app.locals.teaserSize = TEASER_SIZE;
+  app.locals.umamiWebsiteId = umamiWebsiteId;
 
   app.use(compression());
 
