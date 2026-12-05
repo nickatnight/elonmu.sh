@@ -32,7 +32,7 @@ export const createHypeModule = ({
 
   return new HypeService(
     new CachedPageviewSource(
-      new WikimediaPageviewSource({ http }),
+      new WikimediaPageviewSource({ http, clock }),
       clock,
       logger
     ),

@@ -6,6 +6,8 @@ export type Attribution = { label: string; url: string };
 
 export type DayViews = { date: IsoDate; views: number };
 
+export type PageviewLog = { readAt: IsoTimestamp; days: DayViews[] };
+
 export type Spike = DayViews & { timesMedian: number };
 
 export type HypeStats = {

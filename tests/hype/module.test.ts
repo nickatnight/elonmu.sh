@@ -54,4 +54,50 @@ describe('createHypeModule', () => {
       }
     ]);
   });
+
+  describe('updatedAt', () => {
+    const TTL = 4 * 60 * 60_000;
+    const READ_AT = '2026-10-27T09:12:44.000Z';
+
+    const setup = () => {
+      const clock = new FakeClock(READ_AT);
+      const wikimedia = { failing: false };
+      const hype = createHypeModule({
+        get: async () => {
+          if (wikimedia.failing) throw new Error('wikimedia down');
+
+          return { data: capture };
+        },
+        clock,
+        logger: new FakeLogger()
+      });
+
+      return { clock, wikimedia, hype };
+    };
+
+    it('stays at the read time while the views are cached', async () => {
+      const { clock, hype } = setup();
+
+      await hype.series();
+      clock.advance(TTL - 1);
+      expect((await hype.series()).updatedAt).toBe(READ_AT);
+    });
+
+    it('stays at the read time while Wikimedia is down and stale views are served', async () => {
+      const { clock, wikimedia, hype } = setup();
+
+      await hype.series();
+      clock.advance(TTL);
+      wikimedia.failing = true;
+      expect((await hype.series()).updatedAt).toBe(READ_AT);
+    });
+
+    it('moves to the new read time once the cache refreshes', async () => {
+      const { clock, hype } = setup();
+
+      await hype.series();
+      clock.advance(TTL);
+      expect((await hype.series()).updatedAt).toBe('2026-10-27T13:12:44.000Z');
+    });
+  });
 });

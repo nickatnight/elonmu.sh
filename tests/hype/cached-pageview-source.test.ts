@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { CachedPageviewSource } from '../../src/hype/cached-pageview-source';
-import type { DayViews } from '../../src/hype/domain';
+import type { DayViews, PageviewLog } from '../../src/hype/domain';
 import { HypeService } from '../../src/hype/hype.service';
 import type { PageviewSource } from '../../src/hype/ports';
 import { FakeClock, FakeLogger } from '../fakes';
@@ -11,8 +11,11 @@ const TTL = 4 * 60 * 60_000;
 const FROM = new Date('2025-10-27T00:00:00.000Z');
 const TO = new Date('2026-10-26T00:00:00.000Z');
 const NEXT_TO = new Date('2026-10-27T00:00:00.000Z');
+const READ_AT = '2026-10-27T09:00:00.000Z';
 
 class ScriptedSource implements PageviewSource {
+  constructor(private readonly clock: FakeClock) {}
+
   calls = 0;
   failing = false;
   days: DayViews[] = [day('2026-10-26', 100)];
@@ -30,20 +33,20 @@ class ScriptedSource implements PageviewSource {
     this.gate = null;
   }
 
-  async fetchDays(): Promise<DayViews[]> {
+  async fetchDays(): Promise<PageviewLog> {
     this.calls++;
 
     if (this.gate) await this.gate;
 
     if (this.failing) throw new Error('wikimedia down');
 
-    return this.days;
+    return { readAt: this.clock.now().toISOString(), days: this.days };
   }
 }
 
 const setup = () => {
-  const inner = new ScriptedSource();
-  const clock = new FakeClock('2026-10-27T09:00:00.000Z');
+  const clock = new FakeClock(READ_AT);
+  const inner = new ScriptedSource(clock);
   const logger = new FakeLogger();
 
   return {
@@ -78,7 +81,7 @@ describe('CachedPageviewSource', () => {
 
     await cached.fetchDays(FROM, TO);
     clock.advance(TTL - 1);
-    await cached.fetchDays(FROM, TO);
+    expect((await cached.fetchDays(FROM, TO)).readAt).toBe(READ_AT);
     expect(inner.calls).toBe(1);
   });
 
@@ -88,7 +91,10 @@ describe('CachedPageviewSource', () => {
     await cached.fetchDays(FROM, TO);
     clock.advance(TTL);
     inner.days = [day('2026-10-26', 200)];
-    expect(await cached.fetchDays(FROM, TO)).toEqual([day('2026-10-26', 200)]);
+    expect(await cached.fetchDays(FROM, TO)).toEqual({
+      readAt: '2026-10-27T13:00:00.000Z',
+      days: [day('2026-10-26', 200)]
+    });
     expect(inner.calls).toBe(2);
   });
 
@@ -115,6 +121,7 @@ describe('CachedPageviewSource', () => {
     clock.advance(TTL);
     inner.failing = true;
     expect(await cached.fetchDays(FROM, TO)).toEqual(good);
+    expect(good.readAt).toBe(READ_AT);
     expect(logger.warnings).toEqual([
       {
         msg: 'hype: refresh failed, serving stale pageviews',

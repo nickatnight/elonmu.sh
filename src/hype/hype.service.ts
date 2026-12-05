@@ -78,14 +78,14 @@ export class HypeService implements HypeQuery {
     );
     const to = new Date(today - DAY_MS);
     const from = new Date(today - WINDOW_DAYS * DAY_MS);
-    const days = await this.source.fetchDays(from, to);
+    const { readAt, days } = await this.source.fetchDays(from, to);
     const stats = statsOf(days);
 
     return {
       article: HYPE_ARTICLE,
       from: days[0]?.date ?? isoDate(from),
       to: days.at(-1)?.date ?? isoDate(to),
-      updatedAt: now.toISOString(),
+      updatedAt: readAt,
       attribution: HYPE_ATTRIBUTION,
       days,
       stats,

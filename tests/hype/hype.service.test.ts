@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import type { DayViews } from '../../src/hype/domain';
+import type { DayViews, PageviewLog } from '../../src/hype/domain';
 import { HypeService } from '../../src/hype/hype.service';
 import type { PageviewSource } from '../../src/hype/ports';
 import { FakeClock } from '../fakes';
@@ -9,7 +9,7 @@ class RecordingSource implements PageviewSource {
   readonly requests: { from: string; to: string }[] = [];
   constructor(private readonly inner: PageviewSource) {}
 
-  fetchDays(from: Date, to: Date): Promise<DayViews[]> {
+  fetchDays(from: Date, to: Date): Promise<PageviewLog> {
     this.requests.push({ from: from.toISOString(), to: to.toISOString() });
 
     return this.inner.fetchDays(from, to);
@@ -17,10 +17,11 @@ class RecordingSource implements PageviewSource {
 }
 
 const NOW = '2026-10-27T09:12:44.000Z';
+const READ_AT = '2026-10-27T06:40:02.000Z';
 
 const seriesOf = (days: DayViews[], now = NOW) =>
   new HypeService(
-    new InMemoryPageviewSource(days),
+    new InMemoryPageviewSource(days, { readAt: READ_AT }),
     new FakeClock(now)
   ).series();
 
@@ -73,7 +74,7 @@ describe('HypeService window', () => {
     expect(series.to).toBe('2026-10-25');
   });
 
-  it('returns the days oldest first, with the article, attribution and time', async () => {
+  it('returns the days oldest first, with the article, attribution and read time', async () => {
     const series = await seriesOf(capturedDays());
 
     expect(series.days).toHaveLength(365);
@@ -82,7 +83,7 @@ describe('HypeService window', () => {
     expect(series.attribution.url).toBe(
       'https://pageviews.wmcloud.org/?project=en.wikipedia.org&pages=Elon_Musk'
     );
-    expect(series.updatedAt).toBe(NOW);
+    expect(series.updatedAt).toBe(READ_AT);
   });
 });
 
