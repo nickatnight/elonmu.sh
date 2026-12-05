@@ -1,3 +1,4 @@
+import { autoRotate, loadGlobe } from './globe.js';
 import { EARTH_RADIUS_KM, positionAt } from './orbits.js';
 
 /** @typedef {import('./orbits.js').Elements & { id: number, name: string }} Satellite */
@@ -198,13 +199,7 @@ const createGlobeView = (pane, Globe, { texture, reducedMotion }) => {
     .particlesColor(() => DOT_COLOR)
     .onGlobeReady(() => pane.classList.add('has-globe'));
 
-  const controls = globe.controls();
-
-  controls.autoRotate = !reducedMotion;
-  controls.autoRotateSpeed = 0.3;
-  controls.addEventListener('start', () => {
-    controls.autoRotate = false;
-  });
+  autoRotate(globe, reducedMotion);
   globe.pointOfView(HOME_VIEW, 0);
 
   new ResizeObserver(() =>
@@ -217,92 +212,30 @@ const createGlobeView = (pane, Globe, { texture, reducedMotion }) => {
   };
 };
 
-const hasWebGL = () => {
-  try {
-    const canvas = document.createElement('canvas');
-
-    return Boolean(canvas.getContext('webgl2') ?? canvas.getContext('webgl'));
-  } catch {
-    return false;
-  }
-};
-
-/** @param {HTMLElement} pane */
-const showFallback = (pane) => {
-  const note = document.createElement('p');
-
-  note.className = 'starlink__fallback';
-  note.textContent =
-    "This browser can't show the 3D globe. The count and the obituaries are on the page.";
-  pane.append(note);
-};
-
-const afterLoad = () =>
-  document.readyState === 'complete'
-    ? Promise.resolve()
-    : new Promise((resolve) =>
-        window.addEventListener('load', resolve, { once: true })
-      );
-
-/** @param {string} src */
-const loadScript = (src) =>
-  new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-
-    script.src = src;
-    script.async = true;
-    script.onload = resolve;
-    script.onerror = () => reject(new Error(`starlink: could not load ${src}`));
-    document.head.append(script);
-  });
-
 const start = async () => {
   const pane = document.querySelector('.starlink__globe');
 
   if (!(pane instanceof HTMLElement)) return;
 
-  const globeSrc = pane.dataset.globeSrc;
-  const small = matchMedia('(max-width: 56rem)').matches;
-  const texture = (small && pane.dataset.textureSmall) || pane.dataset.texture;
+  const loaded = await loadGlobe(pane, {
+    request: () => fetch('/api/starlink'),
+    parse: parseSatellites,
+    fallback: {
+      className: 'starlink__fallback',
+      text: "This browser can't show the 3D globe. The count and the obituaries are on the page."
+    }
+  });
 
-  if (!globeSrc || !texture) return;
-
-  if (!hasWebGL()) {
-    showFallback(pane);
-
-    return;
-  }
+  if (!loaded) return;
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  await afterLoad();
-  new Image().src = texture;
-  /** @type {Satellite[]} */
-  let satellites;
-
-  try {
-    const [, res] = await Promise.all([
-      loadScript(globeSrc),
-      fetch('/api/starlink')
-    ]);
-
-    satellites = parseSatellites(await res.json());
-  } catch {
-    return;
-  }
-
-  const Globe = /** @type {{ Globe?: GlobeFactory }} */ (
-    /** @type {unknown} */ (window)
-  ).Globe;
-
-  if (typeof Globe !== 'function') {
-    showFallback(pane);
-
-    return;
-  }
+  const { Globe, texture, data: satellites } = loaded;
 
   animate(
-    createGlobeView(pane, Globe, { texture, reducedMotion }),
+    createGlobeView(pane, /** @type {GlobeFactory} */ (Globe), {
+      texture,
+      reducedMotion
+    }),
     satellites,
     {
       reducedMotion,

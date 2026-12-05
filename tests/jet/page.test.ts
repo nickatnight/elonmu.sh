@@ -205,11 +205,12 @@ describe('the live globe', () => {
     expect(html.nasty).not.toContain('In the air now');
   });
 
-  it('never loads globe.gl or jet.js on the home page', async () => {
+  it('never loads globe.gl, jet.js or globe.js on the home page', async () => {
     const home = await (await fetch(`${servers.full.url}/`)).text();
 
     expect(home).not.toContain('globe.gl');
     expect(home).not.toContain('jet.js');
+    expect(home).not.toContain('globe.js');
     expect(home).not.toContain('three');
   });
 

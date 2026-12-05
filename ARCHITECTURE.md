@@ -232,8 +232,14 @@ BlueskyFlightSource â†’ CachedFlightSource (5 min TTL, serves stale on error) â†
   `TEASER_SIZE`. A test checks that they match.
 - On the client, `src/public/static/js/jet.js` is a vanilla ES module with
   JSDoc types, which tsc checks. It is unit-tested in
-  `tests/jet/scene.test.ts`. It lazy-loads the vendored globe.gl and fetches
-  `/api/jet/flights`.
+  `tests/jet/scene.test.ts`. It calls `loadGlobe` from `globe.js`, a module
+  it shares with `starlink.js`. After `load`, `loadGlobe` lazy-loads the
+  vendored globe.gl and, at the same time, runs the `/api/jet/flights` fetch
+  that `jet.js` passes it. When WebGL is unavailable or globe.gl loads
+  without defining `Globe`, it shows the page's fallback note instead. If
+  globe.gl fails to load, or the fetch or its JSON parse fails, it shows
+  neither the globe nor the note. `autoRotate` in the same module sets up the
+  globe's controls.
 - `tests/jet/budgets.test.ts` caps the size of the vendored script and the
   globe images.
 
@@ -511,6 +517,20 @@ recorded here as reasons, so they aren't re-decided by accident.
   process, and a restart costs at most one request per catalogue). The skip
   is an explicit variable set by the `dev` script, not a guess at whether
   `--watch` is on, so a test can pin it.
+- `/jet` and `/starlink` load their globe through one shared module,
+  `globe.js` (issue #87, Gate 1). That costs each globe page one more
+  request. Because `asset()` can't hash a relative import, the browser
+  revalidates `globe.js` on every visit, as it does `orbits.js`. Two options
+  were ruled out. An import map or a bundler could hash it, but that is more
+  machinery than one small module needs. Sharing only the four helpers
+  (`hasWebGL`, `showFallback`, `afterLoad`, `loadScript`) and `autoRotate`
+  would remove about 50 duplicated lines, by the spec's estimate. Sharing the
+  start-up sequence as well removes about 70. Because the start-up sequence
+  is shared, `jet.js` also preloads its globe texture with `new Image()`, as
+  `starlink.js` did before. Each page passes `loadGlobe` a `request`
+  function instead of a URL. That keeps the page's one `fetch` call in the
+  page script, where the test that checks `starlink.js` fetches only its own
+  API can find it.
 
 ### The propagator (`orbits.js`)
 
@@ -548,16 +568,19 @@ top level. `positionAt(sat, date)` returns `{ lat, lng, altKm }`:
   percentage height on a grid item's image resolves to `auto`. A page test
   ties the percentage to `HOME_VIEW`'s altitude and its centre to
   `TEASER_VIEW`, so the hand-off doesn't jump.
-- `starlink.js` is only emitted when the orbits loaded. After `load`, it
-  fetches `/api/starlink` and the vendored globe.gl together and starts the
-  chosen texture's download with `new Image()`, so three.js later finds it in
-  the cache. It then draws all satellites as one `particlesData` set (one
-  `THREE.Points`). It reuses one array of particles, so globe.gl updates the
-  same object instead of creating a new one.
-- `starlink.js` imports `orbits.js` by a relative URL, which `asset()` can't
-  hash. `src/app.ts` serves that file with `Cache-Control: no-cache` (a 304
-  on repeat visits), and a page test checks every relative import under
-  `static/js`.
+- `starlink.js` is only emitted when the orbits loaded. `starlink.js` calls
+  `loadGlobe` from `globe.js`. After `load`, `loadGlobe` fetches
+  `/api/starlink` and the vendored globe.gl together. It also starts the
+  chosen texture's download with `new Image()`, so three.js later finds the
+  texture in the cache. `jet.js` loads its globe the same way. `starlink.js`
+  then draws all satellites as one `particlesData` set (one `THREE.Points`).
+  It reuses one array of particles, so globe.gl updates the same object
+  instead of creating a new one.
+- `starlink.js` imports `orbits.js`, and both `starlink.js` and `jet.js`
+  import `globe.js`. These imports use relative URLs, which `asset()` can't
+  hash. `src/app.ts` serves `orbits.js` and `globe.js` with
+  `Cache-Control: no-cache` (a 304 on repeat visits), and a page test checks
+  every relative import under `static/js`.
 - At that zoom a satellite at 7.6 km/s moves about 0.24 px a second, so
   positions advance once a second. Each second's update is spread over four
   frames, a quarter of the fleet every 250 ms. In Chrome a full 11k update

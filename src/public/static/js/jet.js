@@ -1,3 +1,5 @@
+import { autoRotate, loadGlobe } from './globe.js';
+
 /** @typedef {{ name: string, lat: number, lon: number }} Place */
 /**
  * @typedef {{
@@ -335,13 +337,8 @@ export const createGlobeView = (
     .ringRepeatPeriod(1200)
     .onGlobeReady(() => pane.classList.add('has-globe'));
 
-  const controls = globe.controls();
+  const controls = autoRotate(globe, reducedMotion);
 
-  controls.autoRotate = !reducedMotion;
-  controls.autoRotateSpeed = 0.3;
-  controls.addEventListener('start', () => {
-    controls.autoRotate = false;
-  });
   globe.pointOfView(HOME_VIEW, 0);
 
   const resize = new ResizeObserver(() =>
@@ -377,25 +374,6 @@ export const createGlobeView = (
       pane.classList.remove('has-globe');
     }
   };
-};
-
-const hasWebGL = () => {
-  try {
-    const canvas = document.createElement('canvas');
-
-    return Boolean(canvas.getContext('webgl2') ?? canvas.getContext('webgl'));
-  } catch {
-    return false;
-  }
-};
-
-const showFallback = (/** @type {HTMLElement} */ pane) => {
-  const note = document.createElement('p');
-
-  note.className = 'jet__fallback';
-  note.textContent =
-    'This browser can’t show the 3D globe. Every flight is in the list.';
-  pane.append(note);
 };
 
 /**
@@ -624,44 +602,22 @@ const start = async () => {
     }
   });
 
-  const globeSrc = pane?.dataset.globeSrc;
-  const small = matchMedia('(max-width: 56rem)').matches;
-  const texture =
-    (small && pane?.dataset.textureSmall) || pane?.dataset.texture;
+  if (!pane) return;
 
-  if (!pane || !globeSrc || !texture) return;
+  const loaded = await loadGlobe(pane, {
+    request: () => fetch('/api/jet/flights'),
+    parse: parseSnapshot,
+    fallback: {
+      className: 'jet__fallback',
+      text: 'This browser can’t show the 3D globe. Every flight is in the list.'
+    }
+  });
 
-  if (!hasWebGL()) {
-    showFallback(pane);
+  if (!loaded) return;
 
-    return;
-  }
-
-  await afterLoad();
-
-  try {
-    const [, res] = await Promise.all([
-      loadScript(globeSrc),
-      fetch('/api/jet/flights')
-    ]);
-
-    snapshot = parseSnapshot(await res.json());
-  } catch {
-    return;
-  }
-
-  const Globe = /** @type {{ Globe?: GlobeFactory }} */ (
-    /** @type {unknown} */ (window)
-  ).Globe;
-
-  if (typeof Globe !== 'function') {
-    showFallback(pane);
-
-    return;
-  }
-
-  view = createGlobeView(pane, Globe, {
-    texture,
+  snapshot = loaded.data;
+  view = createGlobeView(pane, /** @type {GlobeFactory} */ (loaded.Globe), {
+    texture: loaded.texture,
     reducedMotion,
     label: (id, count) => tooltipFor(panel, id, count),
     onSelect: (id) => panelControls.select(id, { scroll: true })
@@ -669,23 +625,5 @@ const start = async () => {
   view.render(toScene(snapshot, panelControls.currentTail()));
   panelControls.enableShow();
 };
-
-const afterLoad = () =>
-  document.readyState === 'complete'
-    ? Promise.resolve()
-    : new Promise((resolve) =>
-        window.addEventListener('load', resolve, { once: true })
-      );
-
-const loadScript = (/** @type {string} */ src) =>
-  new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-
-    script.src = src;
-    script.async = true;
-    script.onload = resolve;
-    script.onerror = () => reject(new Error(`jet: could not load ${src}`));
-    document.head.append(script);
-  });
 
 if (typeof document !== 'undefined') start();
