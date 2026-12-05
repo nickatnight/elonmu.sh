@@ -21,16 +21,10 @@ describe('parseArticles', () => {
       body({ ...newsApiArticle, title: null }, { url: 'https://x.test' })
     ]
   ])('throws a bad-response upstream error on %s', (_name, input) => {
-    let thrown: unknown;
+    const parse = () => parseArticles(input);
 
-    try {
-      parseArticles(input);
-    } catch (err) {
-      thrown = err;
-    }
-
-    expect(thrown).toBeInstanceOf(NewsUpstreamError);
-    expect(thrown).toMatchObject({ failure: 'bad-response' });
+    expect(parse).toThrow(NewsUpstreamError);
+    expect(parse).toThrow(expect.objectContaining({ failure: 'bad-response' }));
   });
 
   it.each([
