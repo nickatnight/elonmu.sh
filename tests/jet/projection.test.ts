@@ -129,6 +129,10 @@ describe('arcPath', () => {
 
     expect(Math.min(...pts.map((p) => p.x))).toBeLessThan(centre);
     expect(Math.max(...pts.map((p) => p.x))).toBeGreaterThan(centre);
+
+    for (const [i, p] of pts.entries()) {
+      expect(p.x + pts[pts.length - 1 - i].x).toBeCloseTo(2 * centre, 0);
+    }
   });
 
   it('bends poleward between two mid-latitude points, unlike a straight line', () => {
