@@ -144,17 +144,17 @@ NewsApiArticleSource → CachedArticleSource (15 min TTL, one key, 1 min retry) 
   empty key it logs one warning that `NEWS_API_KEY` is not set, because
   NewsAPI would refuse every request. `src/routes/news.ts` maps
   each failure to its error body through a lookup table. `/api/news`
-  answers every failure except `not-sent` with a 200, because NewsAPI caused
-  it. It answers `not-sent`, and any error that is not a
-  `NewsUpstreamError`, with a 500.
+  answers with a 200 when NewsAPI caused the failure, which is every failure
+  except `not-sent`. It answers with a 500 for `not-sent` and for any error
+  that is not a `NewsUpstreamError`.
 - `sources/newsapi/parse.ts` turns NewsAPI's `articles` into `Article`s
   (`source`, `title`, `description`, `url`, `urlImage`, `publishDate`).
   NewsAPI field names (`urlToImage`, `publishedAt`, `source.name`) stay in
   the adapter. An article missing a required string is skipped. If the body
   has no usable article, `parseArticles` throws a `NewsUpstreamError` whose
-  `failure` is `bad-response`. Because it throws, an empty page is never
-  cached, and `/api/news` sends the same 200 error body it sends when NewsAPI
-  returns an error status.
+  `failure` is `bad-response`. Because it throws, `CachedArticleSource`
+  never caches an empty page. `/api/news` then sends the same 200 error body
+  as when NewsAPI returns an error status.
 - `CachedArticleSource` caches NewsAPI's latest page. `NewsService` picks
   one article per request with an injected `Math.random`, so responses vary
   while NewsAPI is called at most once per 15 minutes when healthy and once
