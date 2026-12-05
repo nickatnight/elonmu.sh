@@ -51,7 +51,7 @@ describe('with a Umami website ID', () => {
       const html = await (await fetch(`${tracked.url}${path}`)).text();
 
       expect(html.match(UMAMI_SCRIPT)).toEqual([
-        '<script defer src="https://cloud.umami.is/script.js" data-website-id="site-123"></script>'
+        '<script async src="https://cloud.umami.is/script.js" data-website-id="site-123"></script>'
       ]);
     }
   );
