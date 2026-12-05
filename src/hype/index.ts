@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { type GetJson, type HttpConfig, USER_AGENT } from '../http-config';
-import type { Clock, HttpGet } from '../ports';
+import type { Clock, HttpGet, Logger } from '../ports';
 import { consoleLogger, systemClock } from '../system';
 import { CachedPageviewSource } from './cached-pageview-source';
 import { HypeService } from './hype.service';
@@ -20,10 +20,12 @@ const WIKIMEDIA_CONFIG: HttpConfig = {
 
 export const createHypeModule = ({
   get = axios.get,
-  clock = systemClock
+  clock = systemClock,
+  logger = consoleLogger
 }: {
   get?: GetJson;
   clock?: Clock;
+  logger?: Logger;
 } = {}): HypeQuery => {
   const http: HttpGet = async <T>(url: string) =>
     (await get(url, WIKIMEDIA_CONFIG)).data as T;
@@ -32,7 +34,7 @@ export const createHypeModule = ({
     new CachedPageviewSource(
       new WikimediaPageviewSource({ http }),
       clock,
-      consoleLogger
+      logger
     ),
     clock
   );
