@@ -1,6 +1,5 @@
 import axios from 'axios';
-import { version } from '../../package.json';
-import type { GetJson, HttpConfig } from '../http-config';
+import { type GetJson, type HttpConfig, USER_AGENT } from '../http-config';
 import type { Clock, HttpGet, Logger } from '../ports';
 import { CachedPriceSource } from './cached-price-source';
 import { DogeService } from './doge.service';
@@ -18,7 +17,7 @@ const COINGECKO_CONFIG: HttpConfig = {
   maxContentLength: 64 * 1024,
   maxRedirects: 0,
   headers: {
-    'User-Agent': `elonmu.sh/${version} (https://github.com/nickatnight/elonmu.sh)`
+    'User-Agent': USER_AGENT
   }
 };
 

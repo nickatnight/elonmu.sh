@@ -1,6 +1,5 @@
 import axios, { AxiosError } from 'axios';
-import { version } from '../../package.json';
-import type { GetJson, HttpConfig } from '../http-config';
+import { type GetJson, type HttpConfig, USER_AGENT } from '../http-config';
 import type { Clock, HttpGet, Logger } from '../ports';
 import { CachedOrbitSource } from './cached-orbit-source';
 import { CachedReentrySource } from './cached-reentry-source';
@@ -20,7 +19,7 @@ const CELESTRAK_CONFIG: HttpConfig = {
   maxContentLength: 16 * 1024 * 1024,
   maxRedirects: 0,
   headers: {
-    'User-Agent': `elonmu.sh/${version} (https://github.com/nickatnight/elonmu.sh)`
+    'User-Agent': USER_AGENT
   }
 };
 
