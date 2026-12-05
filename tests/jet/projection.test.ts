@@ -2,7 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import path from 'node:path';
 import {
   arcPath,
-  greatCircle,
   orthographic,
   TEASER_SIZE,
   TEASER_VIEW
@@ -22,35 +21,6 @@ const pathPoints = (d: string): { x: number; y: number }[] =>
     x: Number(m[1]),
     y: Number(m[2])
   }));
-
-describe('greatCircle', () => {
-  it('starts and ends at the two places', () => {
-    const pts = greatCircle(places.austin, places.sanJose, 10);
-
-    expect(pts).toHaveLength(10);
-    expect(pts[0].lat).toBeCloseTo(places.austin.lat, 6);
-    expect(pts[0].lon).toBeCloseTo(places.austin.lon, 6);
-    expect(pts[9].lat).toBeCloseTo(places.sanJose.lat, 6);
-    expect(pts[9].lon).toBeCloseTo(places.sanJose.lon, 6);
-  });
-
-  it('follows the equator between two equator points', () => {
-    const pts = greatCircle({ lat: 0, lon: 0 }, { lat: 0, lon: 90 }, 3);
-
-    expect(pts[1].lat).toBeCloseTo(0, 6);
-    expect(pts[1].lon).toBeCloseTo(45, 6);
-  });
-
-  it('bends poleward between two mid-latitude points, unlike a straight line', () => {
-    const pts = greatCircle(
-      { lat: 40.7, lon: -74 },
-      { lat: 40.4, lon: -3.7 },
-      3
-    );
-
-    expect(pts[1].lat).toBeGreaterThan(45);
-  });
-});
 
 describe('orthographic', () => {
   it('projects the view centre to the image centre', () => {
@@ -143,6 +113,40 @@ describe('arcPath', () => {
     expect(
       Math.abs(Math.hypot(end.x - centre, end.y - centre) - radius)
     ).toBeLessThan(rounding);
+  });
+
+  it('follows the equator between two equator points', () => {
+    const view = { lat: 0, lon: 45 };
+    const pts = pathPoints(
+      arcPath({ lat: 0, lon: 0 }, { lat: 0, lon: 90 }, view)
+    );
+
+    expect(pts.length).toBeGreaterThan(2);
+
+    for (const { y } of pts) {
+      expect(y).toBeCloseTo(centre, 1);
+    }
+
+    expect(Math.min(...pts.map((p) => p.x))).toBeLessThan(centre);
+    expect(Math.max(...pts.map((p) => p.x))).toBeGreaterThan(centre);
+
+    for (const [i, p] of pts.entries()) {
+      expect(p.x + pts[pts.length - 1 - i].x).toBeCloseTo(2 * centre, 0);
+    }
+  });
+
+  it('bends poleward between two mid-latitude points, unlike a straight line', () => {
+    const newYork = { lat: 40.7, lon: -74 };
+    const madrid = { lat: 40.4, lon: -3.7 };
+    const view = { lat: 40, lon: -39 };
+    const pts = pathPoints(arcPath(newYork, madrid, view));
+    const topmost = Math.min(...pts.map((p) => p.y));
+    const higherEnd = Math.min(
+      orthographic(newYork, view).y,
+      orthographic(madrid, view).y
+    );
+
+    expect(topmost).toBeLessThan(higherEnd - 2);
   });
 
   it('draws nothing for a flight that starts and ends in the same place', () => {
