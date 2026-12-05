@@ -21,7 +21,7 @@ const publicDir = path.join(__dirname, 'public');
 const CRAWLER_FILES = new Set(
   ['robots.txt', 'sitemap.xml'].map((file) => path.join(publicDir, file))
 );
-const UNHASHED_MODULES = new Set(
+const RELATIVELY_IMPORTED_MODULES = new Set(
   ['static/js/orbits.js', 'static/js/globe.js'].map((file) =>
     path.join(publicDir, file)
   )
@@ -82,7 +82,7 @@ export const createApp = ({
           res.setHeader('Cache-Control', 'public, max-age=86400');
         }
 
-        if (UNHASHED_MODULES.has(filePath)) {
+        if (RELATIVELY_IMPORTED_MODULES.has(filePath)) {
           res.setHeader('Cache-Control', 'no-cache');
         }
       }
