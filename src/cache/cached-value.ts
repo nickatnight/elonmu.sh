@@ -81,17 +81,23 @@ export class CachedValue<T> {
   private recover(err: unknown, fallback: Entry<T> | null): T {
     const { logger, messages } = this.options;
     const error = err instanceof Error ? err.message : String(err);
+    // Only the cause's message: an axios cause holds the request's API key.
+    const cause =
+      err instanceof Error && err.cause instanceof Error
+        ? { cause: err.cause.message }
+        : {};
 
     if (fallback) {
       logger.warn(messages.stale, {
         error,
+        ...cause,
         staleSince: new Date(fallback.at).toISOString()
       });
 
       return fallback.value;
     }
 
-    logger.warn(messages.empty, { error });
+    logger.warn(messages.empty, { error, ...cause });
     throw err;
   }
 

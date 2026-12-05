@@ -104,6 +104,54 @@ describe('CachedValue', () => {
     ]);
   });
 
+  describe('when the error has a cause', () => {
+    const failed = () => {
+      const cause = Object.assign(new Error('none of 3 articles fit'), {
+        config: { headers: { 'X-Api-Key': 'secret-key' } }
+      });
+
+      return new Error('upstream: bad-response', { cause });
+    };
+
+    it('logs the cause message, and nothing else from the cause, when serving stale', async () => {
+      const { clock, logger, cache, source } = setup();
+      const error = failed();
+
+      await cache.get('k', source.load);
+      clock.advance(TTL);
+      await cache.get('k', () => Promise.reject(error));
+      expect(logger.warnings).toEqual([
+        {
+          msg: MESSAGES.stale,
+          meta: {
+            error: 'upstream: bad-response',
+            cause: 'none of 3 articles fit',
+            staleSince: '2026-07-01T00:00:00.000Z'
+          }
+        }
+      ]);
+      expect(JSON.stringify(logger.warnings)).not.toContain('secret-key');
+    });
+
+    it('logs the cause message when there is nothing to serve', async () => {
+      const { logger, cache } = setup();
+      const error = failed();
+
+      await expect(cache.get('k', () => Promise.reject(error))).rejects.toBe(
+        error
+      );
+      expect(logger.warnings).toEqual([
+        {
+          msg: MESSAGES.empty,
+          meta: {
+            error: 'upstream: bad-response',
+            cause: 'none of 3 articles fit'
+          }
+        }
+      ]);
+    });
+  });
+
   it('stays quiet while loads succeed', async () => {
     const { clock, logger, cache, source } = setup();
 
