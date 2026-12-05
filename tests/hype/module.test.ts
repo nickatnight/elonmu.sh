@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import pkg from '../../package.json';
 import type { HttpConfig } from '../../src/http-config';
 import { createHypeModule } from '../../src/hype/index';
-import { FakeClock } from '../fakes';
+import { FakeClock, FakeLogger } from '../fakes';
 import capture from '../fixtures/wikimedia-pageviews.json';
 
 describe('createHypeModule', () => {
@@ -34,5 +34,24 @@ describe('createHypeModule', () => {
       }
     ]);
     expect(series.days).toHaveLength(365);
+  });
+
+  it('sends the refresh-failure warning to the injected logger', async () => {
+    const logger = new FakeLogger();
+    const hype = createHypeModule({
+      get: async () => {
+        throw new Error('wikimedia down');
+      },
+      clock: new FakeClock('2026-10-27T09:12:44.000Z'),
+      logger
+    });
+
+    await expect(hype.series()).rejects.toThrow('wikimedia down');
+    expect(logger.warnings).toEqual([
+      {
+        msg: 'hype: refresh failed, no data to serve',
+        meta: { error: 'wikimedia down' }
+      }
+    ]);
   });
 });

@@ -1,6 +1,9 @@
+import type { HttpConfig } from '../../src/http-config';
 import type { Clock } from '../../src/ports';
 import type { OrbitCatalog, ReentryLog } from '../../src/starlink/domain';
 import type { StarlinkQuery } from '../../src/starlink/ports';
+import { GP_URL } from '../../src/starlink/sources/celestrak/celestrak-orbit-source';
+import { SATCAT_URL } from '../../src/starlink/sources/celestrak/celestrak-reentry-source';
 import { parseGp } from '../../src/starlink/sources/celestrak/parse-gp';
 import { parseSatcat } from '../../src/starlink/sources/celestrak/parse-satcat';
 import { InMemoryOrbitSource } from '../../src/starlink/sources/memory/in-memory-orbit-source';
@@ -49,6 +52,22 @@ export const reentriesDownStarlink = (): StarlinkQuery =>
     reentries: new InMemoryReentrySource(capturedReentries(), celestrakDown),
     clock: new FakeClock(STARLINK_NOW)
   });
+
+const captures: Record<string, unknown> = {
+  [GP_URL]: gpCapture,
+  [SATCAT_URL]: satcatCapture
+};
+
+export const recordingGet = () => {
+  const requests: { url: string; config: HttpConfig }[] = [];
+  const get = async (url: string, config: HttpConfig) => {
+    requests.push({ url, config });
+
+    return { data: captures[url] };
+  };
+
+  return { get, requests };
+};
 
 export const failingStarlink = (): StarlinkQuery => ({
   snapshot: () => Promise.reject(new Error('celestrak down'))
