@@ -34,7 +34,8 @@ export class JetService implements JetQuery {
     const year = now.getUTCFullYear();
     const since = Date.UTC(year, 0, 1);
 
-    const flights = (await this.source.fetchFlights(new Date(since)))
+    const log = await this.source.fetchFlights(new Date(since));
+    const flights = log.flights
       .map((flight) => ({ flight, at: Date.parse(flightTime(flight) ?? '') }))
       .filter(({ at }) => at >= since)
       .sort((a, b) => b.at - a.at)
@@ -42,7 +43,7 @@ export class JetService implements JetQuery {
 
     return {
       year,
-      updatedAt: now.toISOString(),
+      updatedAt: log.readAt,
       attribution: this.source.attribution,
       flights,
       totals: sumTotals(flights)

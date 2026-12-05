@@ -52,6 +52,12 @@ const item = (
 });
 
 describe('BlueskyFlightSource', () => {
+  it('stamps the flights with the time they were read', async () => {
+    const { readAt } = await makeSource(fixtureHttp().get).fetchFlights(YEAR);
+
+    expect(readAt).toBe('2026-10-23T12:00:00.000Z');
+  });
+
   it('credits @elonjet.net', () => {
     expect(makeSource(fixtureHttp().get).attribution).toEqual({
       label: '@elonjet.net by Jack Sweeney',
@@ -60,7 +66,7 @@ describe('BlueskyFlightSource', () => {
   });
 
   it('turns the feed into flights with places, fuel and links to the posts', async () => {
-    const flights = await makeSource(fixtureHttp().get).fetchFlights(YEAR);
+    const { flights } = await makeSource(fixtureHttp().get).fetchFlights(YEAR);
 
     expect(flights.length).toBeGreaterThan(20);
     expect(flights.some((f) => f.fuel !== null)).toBe(true);
@@ -76,7 +82,7 @@ describe('BlueskyFlightSource', () => {
   });
 
   it('files the older tail-less posts under the Unknown tail', async () => {
-    const flights = await makeSource(fixtureHttp().get).fetchFlights(YEAR);
+    const { flights } = await makeSource(fixtureHttp().get).fetchFlights(YEAR);
 
     expect(
       flights.some(
@@ -96,7 +102,7 @@ describe('BlueskyFlightSource', () => {
       }
     );
     const { get } = fixtureHttp({ ...page1, feed: [repost, ...page1.feed] });
-    const flights = await makeSource(get).fetchFlights(YEAR);
+    const { flights } = await makeSource(get).fetchFlights(YEAR);
 
     expect(flights.some((f) => f.landedAt === '2026-10-22T22:00:00.000Z')).toBe(
       false
@@ -139,7 +145,7 @@ describe('BlueskyFlightSource', () => {
     );
 
     responses[FEED] = { ...page1, feed: [takeoff, ...page1.feed] };
-    const flights = await source.fetchFlights(YEAR);
+    const { flights } = await source.fetchFlights(YEAR);
 
     expect(flights.find((f) => f.id === 'new1')).toMatchObject({
       status: 'airborne',
@@ -153,7 +159,7 @@ describe('BlueskyFlightSource', () => {
 
     await source.fetchFlights(new Date('2026-10-01T00:00:00.000Z'));
     expect(calls).toEqual([FEED]);
-    const flights = await source.fetchFlights(YEAR);
+    const { flights } = await source.fetchFlights(YEAR);
 
     expect(calls).toEqual([FEED, FEED, page2Url]);
     expect(flights.some((f) => f.to?.name.startsWith('Zurich'))).toBe(true);
@@ -174,7 +180,7 @@ describe('BlueskyFlightSource', () => {
     await expect(source.fetchFlights(YEAR)).rejects.toThrow('bsky down');
 
     failPage2 = false;
-    const flights = await source.fetchFlights(YEAR);
+    const { flights } = await source.fetchFlights(YEAR);
 
     expect(calls.slice(2)).toEqual([FEED, page2Url]);
     expect(flights.some((f) => f.to?.name.startsWith('Zurich'))).toBe(true);

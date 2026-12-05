@@ -20,11 +20,14 @@ describe('JetService.snapshot', () => {
   it('drops other years’ flights even when the source returns them', async () => {
     const sloppy: FlightSource = {
       attribution: { label: 'Sloppy', url: 'https://example.com' },
-      fetchFlights: async () => [
-        flight({ id: 'last-year', departedAt: '2025-12-31T23:59:59.999Z' }),
-        flight({ id: 'this-year', departedAt: '2026-02-01T10:00:00.000Z' }),
-        flight({ id: 'no-time', departedAt: null, landedAt: null })
-      ]
+      fetchFlights: async () => ({
+        readAt: '2026-03-01T00:00:00.000Z',
+        flights: [
+          flight({ id: 'last-year', departedAt: '2025-12-31T23:59:59.999Z' }),
+          flight({ id: 'this-year', departedAt: '2026-02-01T10:00:00.000Z' }),
+          flight({ id: 'no-time', departedAt: null, landedAt: null })
+        ]
+      })
     };
     const snap = await new JetService(
       sloppy,
@@ -79,9 +82,10 @@ describe('JetService.snapshot', () => {
     });
   });
 
-  it('carries the source attribution and stamps the snapshot with the clock', async () => {
+  it('carries the source attribution and stamps the snapshot with the read time', async () => {
     const source = new InMemoryFlightSource(sampleFlights, {
-      attribution: { label: 'Test feed', url: 'https://example.com' }
+      attribution: { label: 'Test feed', url: 'https://example.com' },
+      readAt: '2026-06-30T23:55:00.000Z'
     });
     const clock = new FakeClock('2026-07-01T00:00:00.000Z');
     const snap = await new JetService(source, clock).snapshot();
@@ -90,7 +94,7 @@ describe('JetService.snapshot', () => {
       label: 'Test feed',
       url: 'https://example.com'
     });
-    expect(snap.updatedAt).toBe('2026-07-01T00:00:00.000Z');
+    expect(snap.updatedAt).toBe('2026-06-30T23:55:00.000Z');
   });
 
   it('rejects when the source fails', async () => {

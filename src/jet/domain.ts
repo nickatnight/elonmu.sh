@@ -17,6 +17,8 @@ export type Flight = {
   sourceUrl: string | null;
 };
 
+export type FlightLog = { readAt: IsoTimestamp; flights: Flight[] };
+
 export type Attribution = { label: string; url: string };
 
 export type Totals = {

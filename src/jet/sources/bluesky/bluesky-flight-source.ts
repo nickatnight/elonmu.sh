@@ -1,5 +1,5 @@
 import type { Clock, HttpGet, Logger } from '../../../ports';
-import type { Attribution, Flight, Fuel } from '../../domain';
+import type { Attribution, FlightLog, Fuel } from '../../domain';
 import type { FlightSource, PlaceResolver } from '../../ports';
 import { BlueskyFeedClient, recordKey } from './feed-client';
 import { pairFlights } from './pair';
@@ -47,8 +47,9 @@ export class BlueskyFlightSource implements FlightSource {
     this.logger = warnOnce(logger);
   }
 
-  async fetchFlights(since: Date): Promise<Flight[]> {
+  async fetchFlights(since: Date): Promise<FlightLog> {
     const items = await this.feed.postsSince(since);
+    const now = this.clock.now();
 
     const events: JetEvent[] = [];
     const fuelByParentUri = new Map<string, Fuel>();
@@ -64,10 +65,10 @@ export class BlueskyFlightSource implements FlightSource {
       if (reply && fuel) fuelByParentUri.set(reply.parent.uri, fuel);
     }
 
-    return pairFlights(events, {
+    const flights = pairFlights(events, {
       fuelByParentUri,
       resolver: this.resolver,
-      now: this.clock.now(),
+      now,
       logger: this.logger,
       postUrl: (uri) => {
         const rkey = recordKey(uri);
@@ -77,5 +78,7 @@ export class BlueskyFlightSource implements FlightSource {
           : null;
       }
     });
+
+    return { readAt: now.toISOString(), flights };
   }
 }

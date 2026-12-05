@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { createApp } from '../../src/app';
 import { CachedFlightSource } from '../../src/jet/cached-flight-source';
-import type { Flight } from '../../src/jet/domain';
+import type { FlightLog } from '../../src/jet/domain';
 import { JetService } from '../../src/jet/jet.service';
 import type { FlightSource, JetQuery } from '../../src/jet/ports';
 import { TEASER_SIZE } from '../../src/jet/projection';
@@ -159,7 +159,7 @@ const secondHomePage = async (jet: JetQuery, between: () => void) => {
   }
 };
 
-const expiringJet = (refresh: (since: Date) => Promise<Flight[]>) => {
+const expiringJet = (refresh: (since: Date) => Promise<FlightLog>) => {
   const clock = new FakeClock('2026-07-01T00:00:00.000Z');
   const first = new InMemoryFlightSource(sampleFlights);
   let fetchFlights = (since: Date) => first.fetchFlights(since);
