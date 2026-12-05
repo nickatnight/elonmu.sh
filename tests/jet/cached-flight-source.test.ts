@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { CachedFlightSource } from '../../src/jet/cached-flight-source';
-import type { Attribution, Flight } from '../../src/jet/domain';
+import type { Attribution, Flight, FlightLog } from '../../src/jet/domain';
 import { JetService } from '../../src/jet/jet.service';
 import type { FlightSource } from '../../src/jet/ports';
 import { FakeClock, FakeLogger } from '../fakes';
@@ -9,8 +9,11 @@ import { describeFlightSource } from './flight-source.contract';
 
 const TTL = 5 * 60_000;
 const YEAR = new Date('2026-01-01T00:00:00.000Z');
+const READ_AT = '2026-07-01T00:00:00.000Z';
 
 class ScriptedSource implements FlightSource {
+  constructor(private readonly clock: FakeClock) {}
+
   readonly attribution: Attribution = {
     label: 'Scripted',
     url: 'https://x.test'
@@ -32,20 +35,20 @@ class ScriptedSource implements FlightSource {
     this.gate = null;
   }
 
-  async fetchFlights(): Promise<Flight[]> {
+  async fetchFlights(): Promise<FlightLog> {
     this.calls++;
 
     if (this.gate) await this.gate;
 
     if (this.failing) throw new Error('upstream down');
 
-    return this.flights;
+    return { readAt: this.clock.now().toISOString(), flights: this.flights };
   }
 }
 
 const setup = () => {
-  const inner = new ScriptedSource();
-  const clock = new FakeClock('2026-07-01T00:00:00.000Z');
+  const clock = new FakeClock(READ_AT);
+  const inner = new ScriptedSource(clock);
 
   return { inner, clock, cached: new CachedFlightSource(inner, clock, TTL) };
 };
@@ -77,7 +80,10 @@ describe('CachedFlightSource', () => {
 
     await cached.fetchFlights(YEAR);
     clock.advance(TTL - 1);
-    expect(await cached.fetchFlights(YEAR)).toEqual(inner.flights);
+    expect(await cached.fetchFlights(YEAR)).toEqual({
+      readAt: READ_AT,
+      flights: inner.flights
+    });
     expect(inner.calls).toBe(1);
   });
 
@@ -87,7 +93,10 @@ describe('CachedFlightSource', () => {
     await cached.fetchFlights(YEAR);
     clock.advance(TTL);
     inner.flights = [flight({ id: 'b' })];
-    expect((await cached.fetchFlights(YEAR)).map((f) => f.id)).toEqual(['b']);
+    const refreshed = await cached.fetchFlights(YEAR);
+
+    expect(refreshed.readAt).toBe('2026-07-01T00:05:00.000Z');
+    expect(refreshed.flights.map((f) => f.id)).toEqual(['b']);
     expect(inner.calls).toBe(2);
   });
 
@@ -114,6 +123,7 @@ describe('CachedFlightSource', () => {
     clock.advance(TTL);
     inner.failing = true;
     expect(await cached.fetchFlights(YEAR)).toEqual(good);
+    expect(good.readAt).toBe(READ_AT);
   });
 
   it('retries the upstream on the next call after a failed refresh', async () => {
@@ -129,8 +139,8 @@ describe('CachedFlightSource', () => {
   });
 
   it('warns, naming the stale data, whenever it serves the last good result', async () => {
-    const inner = new ScriptedSource();
-    const clock = new FakeClock('2026-07-01T00:00:00.000Z');
+    const clock = new FakeClock(READ_AT);
+    const inner = new ScriptedSource(clock);
     const logger = new FakeLogger();
     const cached = new CachedFlightSource(inner, clock, TTL, logger);
 
@@ -149,14 +159,10 @@ describe('CachedFlightSource', () => {
   });
 
   it('warns when a refresh fails with nothing to fall back on', async () => {
-    const inner = new ScriptedSource();
+    const clock = new FakeClock(READ_AT);
+    const inner = new ScriptedSource(clock);
     const logger = new FakeLogger();
-    const cached = new CachedFlightSource(
-      inner,
-      new FakeClock('2026-07-01T00:00:00.000Z'),
-      TTL,
-      logger
-    );
+    const cached = new CachedFlightSource(inner, clock, TTL, logger);
 
     inner.failing = true;
     await expect(cached.fetchFlights(YEAR)).rejects.toThrow('upstream down');
@@ -165,8 +171,8 @@ describe('CachedFlightSource', () => {
   });
 
   it('stays quiet while refreshes succeed', async () => {
-    const inner = new ScriptedSource();
-    const clock = new FakeClock('2026-07-01T00:00:00.000Z');
+    const clock = new FakeClock(READ_AT);
+    const inner = new ScriptedSource(clock);
     const logger = new FakeLogger();
     const cached = new CachedFlightSource(inner, clock, TTL, logger);
 
