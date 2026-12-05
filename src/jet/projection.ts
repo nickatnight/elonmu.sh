@@ -41,16 +41,6 @@ const slerp = (a: Vec, b: Vec, ω: number, t: number): LatLon => {
   ]);
 };
 
-export const greatCircle = (a: LatLon, b: LatLon, n: number): LatLon[] => {
-  const va = toVec(a);
-  const vb = toVec(b);
-  const ω = angleBetween(va, vb);
-
-  return Array.from({ length: n }, (_, i) =>
-    slerp(va, vb, ω, n === 1 ? 0 : i / (n - 1))
-  );
-};
-
 export const orthographic = (
   p: LatLon,
   view: LatLon = TEASER_VIEW,

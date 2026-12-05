@@ -2,7 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import path from 'node:path';
 import {
   arcPath,
-  greatCircle,
   orthographic,
   TEASER_SIZE,
   TEASER_VIEW
@@ -22,35 +21,6 @@ const pathPoints = (d: string): { x: number; y: number }[] =>
     x: Number(m[1]),
     y: Number(m[2])
   }));
-
-describe('greatCircle', () => {
-  it('starts and ends at the two places', () => {
-    const pts = greatCircle(places.austin, places.sanJose, 10);
-
-    expect(pts).toHaveLength(10);
-    expect(pts[0].lat).toBeCloseTo(places.austin.lat, 6);
-    expect(pts[0].lon).toBeCloseTo(places.austin.lon, 6);
-    expect(pts[9].lat).toBeCloseTo(places.sanJose.lat, 6);
-    expect(pts[9].lon).toBeCloseTo(places.sanJose.lon, 6);
-  });
-
-  it('follows the equator between two equator points', () => {
-    const pts = greatCircle({ lat: 0, lon: 0 }, { lat: 0, lon: 90 }, 3);
-
-    expect(pts[1].lat).toBeCloseTo(0, 6);
-    expect(pts[1].lon).toBeCloseTo(45, 6);
-  });
-
-  it('bends poleward between two mid-latitude points, unlike a straight line', () => {
-    const pts = greatCircle(
-      { lat: 40.7, lon: -74 },
-      { lat: 40.4, lon: -3.7 },
-      3
-    );
-
-    expect(pts[1].lat).toBeGreaterThan(45);
-  });
-});
 
 describe('orthographic', () => {
   it('projects the view centre to the image centre', () => {
