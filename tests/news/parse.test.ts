@@ -11,21 +11,38 @@ const body = (...articles: unknown[]) => ({
 
 describe('parseArticles', () => {
   it.each([
-    ['a body with no articles array', { status: 'ok' }],
-    ['a body whose articles is not an array', { articles: 'nope' }],
-    ['a null body', null],
-    ['a string body', '<html>rate limited</html>'],
-    ['an empty articles array', body()],
+    [
+      'a body with no articles array',
+      { status: 'ok' },
+      'no articles in the body'
+    ],
+    [
+      'a body whose articles is not an array',
+      { articles: 'nope' },
+      'no articles in the body'
+    ],
+    ['a null body', null, 'no articles in the body'],
+    ['a string body', '<html>rate limited</html>', 'no articles in the body'],
+    ['an empty articles array', body(), 'none of 0 articles can be shown'],
     [
       'articles none of which can be shown',
-      body({ ...newsApiArticle, title: null }, { url: 'https://x.test' })
+      body({ ...newsApiArticle, title: null }, { url: 'https://x.test' }),
+      'none of 2 articles can be shown'
     ]
-  ])('throws a bad-response upstream error on %s', (_name, input) => {
-    const parse = () => parseArticles(input);
+  ])(
+    'throws a bad-response upstream error on %s, with the detail on its cause',
+    (_name, input, detail) => {
+      const parse = () => parseArticles(input);
 
-    expect(parse).toThrow(NewsUpstreamError);
-    expect(parse).toThrow(expect.objectContaining({ failure: 'bad-response' }));
-  });
+      expect(parse).toThrow(NewsUpstreamError);
+      expect(parse).toThrow(
+        expect.objectContaining({
+          failure: 'bad-response',
+          cause: expect.objectContaining({ message: `newsapi: ${detail}` })
+        })
+      );
+    }
+  );
 
   it.each([
     [
