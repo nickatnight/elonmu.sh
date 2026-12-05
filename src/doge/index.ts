@@ -1,16 +1,11 @@
 import axios from 'axios';
 import { type GetJson, type HttpConfig, USER_AGENT } from '../http-config';
 import type { Clock, HttpGet, Logger } from '../ports';
+import { consoleLogger, systemClock } from '../system';
 import { CachedPriceSource } from './cached-price-source';
 import { DogeService } from './doge.service';
 import type { DogeQuery } from './ports';
 import { CoinGeckoPriceSource } from './sources/coingecko/coingecko-price-source';
-
-const systemClock: Clock = { now: () => new Date() };
-
-const consoleLogger: Logger = {
-  warn: (msg, meta) => console.warn(`⚠️ ${msg}`, meta ?? '')
-};
 
 const COINGECKO_CONFIG: HttpConfig = {
   timeout: 10_000,

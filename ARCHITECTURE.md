@@ -9,6 +9,9 @@ bundler. Bun runs the TypeScript directly.
   through `warmUpCaches()` (`src/warm-up.ts`), passing it `process.env`. It
   skips the Starlink warm-up when `SKIP_STARLINK_WARM_UP` is `1`, which
   `bun run dev` sets. `tests/index.test.ts` tests it and the two scripts.
+  `src/warm-up.ts` warms both caches through one `warmUp(label, query)`.
+  When a warm-up fails, it logs `<label>: warm-up failed, will retry on the
+  first request` instead of throwing. `tests/warm-up.test.ts` tests it.
   `src/app.ts` exports `createApp({ jet, hype, doge, news, starlink,
   services, umamiWebsiteId })`, so tests can inject fakes and start the app
   on a random port with `startTestServer` (`tests/helpers.ts`). Only
@@ -90,9 +93,13 @@ module that needed them (spec Decision 5). There was no copy per module and
 no re-export shim. The jet cache's tests passed with only their imports
 changed, which shows the move kept its behaviour.
 - `src/ports.ts` defines the ports every module uses: `Clock`, `HttpGet` and
-  `Logger`. Only a composition root (`src/jet/index.ts`, `src/hype/index.ts`,
-  `src/doge/index.ts`, `src/news/index.ts`, `src/starlink/index.ts`) builds
-  the real ones.
+  `Logger`. `src/system.ts` holds the one real `Clock` (`systemClock`) and
+  `Logger` (`consoleLogger`, which starts each warning with `⚠️ `). Only
+  composition roots import that file. The five module roots
+  (`src/jet/index.ts`, `src/hype/index.ts`, `src/doge/index.ts`,
+  `src/news/index.ts`, `src/starlink/index.ts`) use the clock and logger as
+  defaults that tests override, and `src/warm-up.ts` imports the logger.
+  Each module root builds its own `HttpGet`.
 - `src/http-config.ts` defines `HttpConfig`, the axios request config each
   composition root passes, and `GetJson`, the shape of the `get` it accepts
   (`axios.get` by default). Only composition roots and their tests import
@@ -432,7 +439,8 @@ CelesTrakReentrySource → CachedReentrySource (12 h TTL, one key, 1 min or 2 h 
   failure picks its own wait, so a timeout after a refusal waits a minute.
   CelesTrak's `Retry-After` header is not read; no captured 403 shows
   whether it sends one.
-- `src/index.ts` warms both caches at start. `bun run dev` sets
+- `src/index.ts` warms both caches at start, through the shared `warmUp`
+  in `src/warm-up.ts`. `bun run dev` sets
   `SKIP_STARLINK_WARM_UP=1`, so a restart after a save makes no CelesTrak
   request; the first `/starlink` or `/api/starlink` request after a restart
   still downloads both catalogues, because the cache lives in the process.

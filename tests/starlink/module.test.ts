@@ -2,29 +2,11 @@ import { describe, expect, it } from 'bun:test';
 import { AxiosError, type AxiosResponse } from 'axios';
 import pkg from '../../package.json';
 import type { HttpConfig } from '../../src/http-config';
-import { createStarlinkModule, warmUp } from '../../src/starlink/index';
+import { createStarlinkModule } from '../../src/starlink/index';
 import { GP_URL } from '../../src/starlink/sources/celestrak/celestrak-orbit-source';
 import { SATCAT_URL } from '../../src/starlink/sources/celestrak/celestrak-reentry-source';
 import { FakeClock, FakeLogger, inTimeZone } from '../fakes';
-import gpCapture from '../fixtures/celestrak-starlink-gp.json';
-import satcatCapture from '../fixtures/celestrak-starlink-satcat.json';
-import { failingStarlink } from './fakes';
-
-const captures: Record<string, unknown> = {
-  [GP_URL]: gpCapture,
-  [SATCAT_URL]: satcatCapture
-};
-
-const recordingGet = () => {
-  const requests: { url: string; config: HttpConfig }[] = [];
-  const get = async (url: string, config: HttpConfig) => {
-    requests.push({ url, config });
-
-    return { data: captures[url] };
-  };
-
-  return { get, requests };
-};
+import { recordingGet } from './fakes';
 
 describe('createStarlinkModule', () => {
   it('calls CelesTrak with the site User-Agent, a 10 s timeout, a 16 MB cap and no redirects', async () => {
@@ -194,32 +176,6 @@ describe('createStarlinkModule', () => {
     expect(logger.warnings.map((w) => w.msg).sort()).toEqual([
       'starlink: orbit refresh failed, no orbits to serve',
       'starlink: re-entry refresh failed, no re-entries to serve'
-    ]);
-  });
-});
-
-describe('warmUp', () => {
-  it('loads both catalogues, so the first visitor makes no CelesTrak call', async () => {
-    const { get, requests } = recordingGet();
-    const starlink = createStarlinkModule({
-      get,
-      clock: new FakeClock('2026-10-30T04:30:00.000Z')
-    });
-
-    await warmUp(starlink, new FakeLogger());
-    await starlink.snapshot();
-    expect(requests.map((r) => r.url)).toEqual([GP_URL, SATCAT_URL]);
-  });
-
-  it('warns and carries on when CelesTrak is down at start', async () => {
-    const logger = new FakeLogger();
-
-    await expect(warmUp(failingStarlink(), logger)).resolves.toBeUndefined();
-    expect(logger.warnings).toEqual([
-      {
-        msg: 'starlink: warm-up failed, will retry on the first request',
-        meta: { error: 'celestrak down' }
-      }
     ]);
   });
 });

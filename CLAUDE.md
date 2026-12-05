@@ -36,7 +36,9 @@ hooks are tested in `tests/hooks/`.
   use classes for adapters that implement a port (`implements FlightSource`).
 - Inject dependencies through the constructor or `deps` objects. Wire concrete
   adapters (axios, the system clock, `console`) only in a composition root
-  (`src/jet/index.ts`, `src/index.ts`). Core code and routes import ports, not
+  (`src/<module>/index.ts`, `src/index.ts`, `src/warm-up.ts`).
+  `src/system.ts` defines the system clock and console logger, and only
+  composition roots import that file. Core code and routes import ports, not
   concrete sources, and there are no module-level singletons elsewhere.
 - Import types with `import type` or inline `type`. No `any`, `@ts-ignore`,
   `biome-ignore` or inline ESLint config (`eslint-disable`, `/* eslint */`);
