@@ -1,17 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 import { CachedFlightSource } from '../../src/jet/cached-flight-source';
 import type { Attribution, Flight } from '../../src/jet/domain';
-import { warmUp } from '../../src/jet/index';
 import { JetService } from '../../src/jet/jet.service';
 import type { FlightSource } from '../../src/jet/ports';
 import { FakeClock, FakeLogger } from '../fakes';
-import {
-  failingJet,
-  flight,
-  InMemoryFlightSource,
-  sampleFlights,
-  sampleJet
-} from './fakes';
+import { flight, InMemoryFlightSource, sampleFlights } from './fakes';
 import { describeFlightSource } from './flight-source.contract';
 
 const TTL = 5 * 60_000;
@@ -208,30 +201,5 @@ describe('CachedFlightSource', () => {
     clock.advance(2 * 60_000);
     await jet.snapshot();
     expect(inner.calls).toBe(1);
-  });
-});
-
-describe('warmUp', () => {
-  it('loads a snapshot once at startup', async () => {
-    let calls = 0;
-    const jet = sampleJet();
-    const counting = {
-      snapshot: () => {
-        calls++;
-
-        return jet.snapshot();
-      }
-    };
-
-    await warmUp(counting, new FakeLogger());
-    expect(calls).toBe(1);
-  });
-
-  it('logs a failed warm-up as a warning instead of throwing', async () => {
-    const logger = new FakeLogger();
-
-    await expect(warmUp(failingJet(), logger)).resolves.toBeUndefined();
-    expect(logger.warnings).toHaveLength(1);
-    expect(logger.warnings[0].msg).toContain('warm-up');
   });
 });

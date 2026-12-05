@@ -36,16 +36,3 @@ export const createJetModule = ({
     clock
   );
 };
-
-export const warmUp = async (
-  jet: JetQuery,
-  log: Logger = consoleLogger
-): Promise<void> => {
-  try {
-    await jet.snapshot();
-  } catch (err) {
-    log.warn('jet: warm-up failed, will retry on the first request', {
-      error: err instanceof Error ? err.message : String(err)
-    });
-  }
-};

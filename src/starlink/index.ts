@@ -58,16 +58,3 @@ export const createStarlinkModule = ({
     clock
   });
 };
-
-export const warmUp = async (
-  starlink: StarlinkQuery,
-  log: Logger = consoleLogger
-): Promise<void> => {
-  try {
-    await starlink.snapshot();
-  } catch (err) {
-    log.warn('starlink: warm-up failed, will retry on the first request', {
-      error: err instanceof Error ? err.message : String(err)
-    });
-  }
-};
