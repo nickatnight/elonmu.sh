@@ -286,7 +286,7 @@ describe('client modules imported by a relative URL', () => {
   });
 
   it('include globe.js, which every globe page imports', () => {
-    for (const page of ['starlink.js'])
+    for (const page of ['jet.js', 'starlink.js'])
       expect({ page, imports: importsOf(page) }).toEqual({
         page,
         imports: expect.arrayContaining(['globe.js'])
