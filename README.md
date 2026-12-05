@@ -84,9 +84,9 @@ $ curl --request GET \
 The response has `year`, `updatedAt`, `attribution`, `flights` (newest first)
 and `totals`. It is cached for 60 seconds. If the flight data is unavailable,
 it returns a 200 with `{ "error": "..." }`, like the News API. `updatedAt` is
-when the flights were read from Bluesky. The server keeps a read for up to
-5 minutes and serves the last good flights while Bluesky is down, so it can
-be older than the response.
+when the server last read the flights from Bluesky. The server caches what it
+reads for up to 5 minutes, and serves the last good flights while Bluesky is
+down, so `updatedAt` can be earlier than the time of the response.
 
 ## Hype meter
 
@@ -140,9 +140,10 @@ Example 200 response (`days` shortened):
   yet, it returns a 200 with `{ "error": "..." }`, like the News API. After one
   good load, a failure serves the last good series instead. After a failure,
   the server waits a minute before asking Wikimedia again.
-- `updatedAt` is when the views were read from Wikimedia. The server keeps a
-  read for up to 4 hours and serves the last good series during an outage, so
-  it can be older than the response.
+- `updatedAt` is when the server last read the views from Wikimedia. The
+  server caches what it reads for up to 4 hours, and serves the last good
+  series while Wikimedia is down, so `updatedAt` can be earlier than the time
+  of the response.
 
 ## DOGE since SNL
 
