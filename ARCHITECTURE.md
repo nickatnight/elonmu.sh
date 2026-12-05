@@ -111,11 +111,11 @@ changed, which shows the move kept its behaviour.
   shares one in-flight load between concurrent callers. When a load fails it
   serves the last good value and logs the `stale` message, or logs the
   `empty` message and throws if there is nothing to serve. Callers pass in
-  both messages. The warning carries the error's message and, when the error
-  has a cause, the cause's message. It never logs the cause itself, because
-  an axios cause holds the request headers, API key included. By default a
-  value is only served stale for its own key; `staleAcrossKeys` lets a new
-  key fall back to the previous key's value.
+  both messages. Either warning also logs the error's message and, if the
+  error has a cause, the cause's message. It never logs the cause itself,
+  because an axios cause holds the request headers, API key included. By
+  default a value is only served stale for its own key; `staleAcrossKeys`
+  lets a new key fall back to the previous key's value.
   Jet leaves it off, so last year's flights are never served for a new year.
   Hype turns it on, because its key is a day that changes at midnight UTC.
   `retryAfterMs` is opt-in: after a failed load, no new load starts for that
@@ -155,11 +155,11 @@ NewsApiArticleSource → CachedArticleSource (15 min TTL, one key, 1 min retry) 
   NewsAPI field names (`urlToImage`, `publishedAt`, `source.name`) stay in
   the adapter. An article missing a required string is skipped. If the body
   has no usable article, `parseArticles` throws a `NewsUpstreamError` whose
-  `failure` is `bad-response`, with the reason ("no articles in the body" or
-  "none of N articles can be shown") on its `cause`. Because it throws,
-  `CachedArticleSource` never caches an empty page. With no cached page to
-  fall back on, `/api/news` sends the same 200 error body as when NewsAPI
-  returns an error status.
+  `failure` is `bad-response`. The error's `cause` gives the reason, either
+  "no articles in the body" or "none of N articles can be shown". Because it
+  throws, `CachedArticleSource` never caches an empty page. With no cached
+  page to fall back on, `/api/news` sends the same 200 error body as when
+  NewsAPI returns an error status.
 - `CachedArticleSource` caches NewsAPI's latest page. `NewsService` picks
   one article per request with an injected `Math.random`, so responses vary
   while NewsAPI is called at most once per 15 minutes when healthy and once
