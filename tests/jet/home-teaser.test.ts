@@ -1,9 +1,19 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { createApp } from '../../src/app';
-import type { JetQuery } from '../../src/jet/ports';
+import { CachedFlightSource } from '../../src/jet/cached-flight-source';
+import { JetService } from '../../src/jet/jet.service';
+import type { FlightSource, JetQuery } from '../../src/jet/ports';
 import { TEASER_SIZE } from '../../src/jet/projection';
+import { FakeClock } from '../fakes';
 import { startTestServer, type TestServer } from '../helpers';
-import { failingJet, flight, places, sampleJet } from './fakes';
+import {
+  failingJet,
+  flight,
+  InMemoryFlightSource,
+  places,
+  sampleFlights,
+  sampleJet
+} from './fakes';
 
 const slowJet = (ms: number): JetQuery => ({
   snapshot: () =>
@@ -130,5 +140,32 @@ describe('home jet teaser', () => {
 
   it('loads no script for the teaser', () => {
     expect(teaser('full')).not.toContain('<script');
+  });
+});
+
+describe('home jet teaser once the jet cache expires', () => {
+  it('keeps showing the last arcs while a slow refresh runs', async () => {
+    const clock = new FakeClock('2026-07-01T00:00:00.000Z');
+    const inner = new InMemoryFlightSource(sampleFlights);
+    let refreshing = false;
+    const source: FlightSource = {
+      attribution: inner.attribution,
+      fetchFlights: (since) =>
+        refreshing ? new Promise(() => {}) : inner.fetchFlights(since)
+    };
+    const jet = new JetService(new CachedFlightSource(source, clock), clock);
+    const server = await startTestServer(createApp({ jet }));
+
+    try {
+      await fetch(`${server.url}/`);
+      refreshing = true;
+      clock.advance(6 * 60_000);
+      const page = await (await fetch(`${server.url}/`)).text();
+
+      expect(page).toMatch(/<path class="teaser__arc/);
+      expect(page).not.toContain('Flight data isn’t available right now.');
+    } finally {
+      await server.close();
+    }
   });
 });
