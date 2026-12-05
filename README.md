@@ -281,8 +281,14 @@ localhost, and fails the test that tried. An attempt from an `afterAll` hook or
 a late callback fails the run and names its file. ESLint bans `Bun.fetch`,
 which the guard can't wrap, and `dns.Resolver` instances are not guarded. Give
 `createApp` a fake for every module a test reaches. `tests/setup/env.ts`, also
-preloaded, replaces `NEWS_API_KEY` with a fake key, so tests never use the one
-in `.env`.
+preloaded, replaces `NEWS_API_KEY` with a fake key and removes
+`UMAMI_WEBSITE_ID`, so tests never use the values in `.env`.
+
+Set `UMAMI_WEBSITE_ID` (in Render, for production) to an Umami Cloud website
+ID to count visits. Every page then loads `https://cloud.umami.is/script.js`,
+and the CSP allows that origin in `script-src` and `https://gateway.umami.is`,
+where the script sends events, in `connect-src`. Unset or empty, the pages and
+the CSP carry neither.
 
 `bun run dev` restarts on every save. It sets `SKIP_STARLINK_WARM_UP=1`, so a
 restart does not download the Starlink catalogues (about 9 MB from CelesTrak);
