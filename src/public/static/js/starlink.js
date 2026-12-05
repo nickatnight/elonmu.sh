@@ -229,10 +229,10 @@ const start = async () => {
   if (!loaded) return;
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const { texture, data: satellites } = loaded;
+  const { Globe, texture, data: satellites } = loaded;
 
   animate(
-    createGlobeView(pane, /** @type {GlobeFactory} */ (loaded.Globe), {
+    createGlobeView(pane, /** @type {GlobeFactory} */ (Globe), {
       texture,
       reducedMotion
     }),
