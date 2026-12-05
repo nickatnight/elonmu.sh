@@ -1,6 +1,7 @@
 import axios from 'axios';
 import type { GetJson, HttpConfig } from '../http-config';
 import type { Clock, HttpGet, Logger } from '../ports';
+import { consoleLogger, systemClock } from '../system';
 import { CachedFlightSource } from './cached-flight-source';
 import { JetService } from './jet.service';
 import { GazetteerPlaceResolver } from './places/gazetteer-place-resolver';
@@ -10,13 +11,7 @@ import { BlueskyFlightSource } from './sources/bluesky/bluesky-flight-source';
 
 const BLUESKY_CONFIG: HttpConfig = { timeout: 10_000, maxRedirects: 0 };
 
-const systemClock: Clock = { now: () => new Date() };
-
 const CACHE_TTL_MS = 5 * 60_000;
-
-const consoleLogger: Logger = {
-  warn: (msg, meta) => console.warn(`⚠️ ${msg}`, meta ?? '')
-};
 
 export const createJetModule = ({
   get = axios.get,

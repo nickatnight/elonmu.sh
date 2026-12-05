@@ -1,18 +1,13 @@
 import axios, { AxiosError } from 'axios';
 import { type GetJson, type HttpConfig, USER_AGENT } from '../http-config';
 import type { Clock, HttpGet, Logger } from '../ports';
+import { consoleLogger, systemClock } from '../system';
 import { CachedOrbitSource } from './cached-orbit-source';
 import { CachedReentrySource } from './cached-reentry-source';
 import { type StarlinkQuery, UpstreamRefusedError } from './ports';
 import { CelesTrakOrbitSource } from './sources/celestrak/celestrak-orbit-source';
 import { CelesTrakReentrySource } from './sources/celestrak/celestrak-reentry-source';
 import { StarlinkService } from './starlink.service';
-
-const systemClock: Clock = { now: () => new Date() };
-
-const consoleLogger: Logger = {
-  warn: (msg, meta) => console.warn(`⚠️ ${msg}`, meta ?? '')
-};
 
 const CELESTRAK_CONFIG: HttpConfig = {
   timeout: 10_000,

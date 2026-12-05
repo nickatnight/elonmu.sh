@@ -1,16 +1,11 @@
 import axios from 'axios';
 import { type GetJson, type HttpConfig, USER_AGENT } from '../http-config';
-import type { Clock, HttpGet, Logger } from '../ports';
+import type { Clock, HttpGet } from '../ports';
+import { consoleLogger, systemClock } from '../system';
 import { CachedPageviewSource } from './cached-pageview-source';
 import { HypeService } from './hype.service';
 import type { HypeQuery } from './ports';
 import { WikimediaPageviewSource } from './sources/wikimedia/wikimedia-pageview-source';
-
-const systemClock: Clock = { now: () => new Date() };
-
-const logger: Logger = {
-  warn: (msg, meta) => console.warn(`⚠️ ${msg}`, meta ?? '')
-};
 
 // Wikimedia's API policy asks every client for a descriptive User-Agent
 // with contact details, and may block clients that send none.
@@ -37,7 +32,7 @@ export const createHypeModule = ({
     new CachedPageviewSource(
       new WikimediaPageviewSource({ http }),
       clock,
-      logger
+      consoleLogger
     ),
     clock
   );

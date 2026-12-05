@@ -1,16 +1,11 @@
 import axios, { AxiosError } from 'axios';
 import type { GetJson, HttpConfig } from '../http-config';
 import type { Clock, HttpGet, Logger } from '../ports';
+import { consoleLogger, systemClock } from '../system';
 import { CachedArticleSource } from './cached-article-source';
 import { NewsService } from './news.service';
 import { type NewsQuery, NewsUpstreamError } from './ports';
 import { NewsApiArticleSource } from './sources/newsapi/newsapi-article-source';
-
-const systemClock: Clock = { now: () => new Date() };
-
-const consoleLogger: Logger = {
-  warn: (msg, meta) => console.warn(`⚠️ ${msg}`, meta ?? '')
-};
 
 const classify = (err: unknown): unknown => {
   if (!(err instanceof AxiosError)) return err;
