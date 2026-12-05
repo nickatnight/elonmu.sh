@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { createApp } from '../../src/app';
 import { CachedFlightSource } from '../../src/jet/cached-flight-source';
+import type { Flight } from '../../src/jet/domain';
 import { JetService } from '../../src/jet/jet.service';
 import type { FlightSource, JetQuery } from '../../src/jet/ports';
 import { TEASER_SIZE } from '../../src/jet/projection';
@@ -22,6 +23,16 @@ const slowJet = (ms: number): JetQuery => ({
     )
 });
 
+const landedFlights = [
+  flight({
+    id: 'new',
+    from: places.hawthorne,
+    to: places.austin,
+    departedAt: '2026-06-20T15:00:00.000Z'
+  }),
+  flight({ id: 'old', from: places.austin, to: places.sanJose })
+];
+
 const names = ['full', 'landed', 'empty', 'down', 'slow'] as const;
 
 type Name = (typeof names)[number];
@@ -32,15 +43,7 @@ const ms = {} as Record<Name, number>;
 beforeAll(async () => {
   const jets: Record<Name, JetQuery> = {
     full: sampleJet(),
-    landed: sampleJet([
-      flight({
-        id: 'new',
-        from: places.hawthorne,
-        to: places.austin,
-        departedAt: '2026-06-20T15:00:00.000Z'
-      }),
-      flight({ id: 'old', from: places.austin, to: places.sanJose })
-    ]),
+    landed: sampleJet(landedFlights),
     empty: sampleJet([]),
     down: failingJet(),
     slow: slowJet(2000)
@@ -124,7 +127,7 @@ describe('home jet teaser', () => {
     expect(teaser('empty')).toContain('teaser-earth.webp');
   });
 
-  it('falls back to the bare Earth, a note and the link when data fails', () => {
+  it('falls back to the bare Earth, a note and the link when data fails before any flights have loaded', () => {
     const t = teaser('down');
 
     expect(t).toContain('teaser-earth.webp');
@@ -143,29 +146,67 @@ describe('home jet teaser', () => {
   });
 });
 
-describe('home jet teaser once the jet cache expires', () => {
-  it('keeps showing the last arcs while a slow refresh runs', async () => {
-    const clock = new FakeClock('2026-07-01T00:00:00.000Z');
-    const inner = new InMemoryFlightSource(sampleFlights);
-    let refreshing = false;
-    const source: FlightSource = {
-      attribution: inner.attribution,
-      fetchFlights: (since) =>
-        refreshing ? new Promise(() => {}) : inner.fetchFlights(since)
-    };
-    const jet = new JetService(new CachedFlightSource(source, clock), clock);
-    const server = await startTestServer(createApp({ jet }));
+const secondHomePage = async (jet: JetQuery, between: () => void) => {
+  const server = await startTestServer(createApp({ jet }));
 
-    try {
-      await fetch(`${server.url}/`);
-      refreshing = true;
+  try {
+    await fetch(`${server.url}/`);
+    between();
+
+    return await (await fetch(`${server.url}/`)).text();
+  } finally {
+    await server.close();
+  }
+};
+
+const expiringJet = (refresh: (since: Date) => Promise<Flight[]>) => {
+  const clock = new FakeClock('2026-07-01T00:00:00.000Z');
+  const first = new InMemoryFlightSource(sampleFlights);
+  let fetchFlights = (since: Date) => first.fetchFlights(since);
+  const source: FlightSource = {
+    attribution: first.attribution,
+    fetchFlights: (since) => fetchFlights(since)
+  };
+
+  return {
+    jet: new JetService(new CachedFlightSource(source, clock), clock),
+    expire: () => {
+      fetchFlights = refresh;
       clock.advance(6 * 60_000);
-      const page = await (await fetch(`${server.url}/`)).text();
-
-      expect(page).toMatch(/<path class="teaser__arc/);
-      expect(page).not.toContain('Flight data isn’t available right now.');
-    } finally {
-      await server.close();
     }
+  };
+};
+
+describe('home jet teaser after the first load', () => {
+  it('keeps showing the last arcs while a slow refresh runs', async () => {
+    const { jet, expire } = expiringJet(() => new Promise(() => {}));
+    const page = await secondHomePage(jet, expire);
+
+    expect(page).toMatch(/<path class="teaser__arc/);
+    expect(page).not.toContain('Flight data isn’t available right now.');
+  });
+
+  it('shows the refreshed flights when the refresh lands in time', async () => {
+    const { jet, expire } = expiringJet((since) =>
+      new InMemoryFlightSource(landedFlights).fetchFlights(since)
+    );
+    const page = await secondHomePage(jet, expire);
+
+    expect(page).toContain('Latest: Hawthorne → Austin, Jun 20');
+  });
+
+  it('keeps showing the last arcs when a later snapshot fails', async () => {
+    let failing = false;
+    const warm = sampleJet();
+    const jet: JetQuery = {
+      snapshot: () =>
+        failing ? Promise.reject(new Error('jet bug')) : warm.snapshot()
+    };
+    const page = await secondHomePage(jet, () => {
+      failing = true;
+    });
+
+    expect(page).toMatch(/<path class="teaser__arc/);
+    expect(page).not.toContain('Flight data isn’t available right now.');
   });
 });
