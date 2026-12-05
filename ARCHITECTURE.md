@@ -235,6 +235,10 @@ BlueskyFlightSource → CachedFlightSource (5 min TTL, serves stale on error) �
 - `CachedFlightSource` keeps a `CachedValue` keyed by the start of the year,
   without `staleAcrossKeys`, so last year's flights are never served for a new
   year.
+- `BlueskyFlightSource` stamps its result with `readAt` from the clock. The
+  cache keeps that stamp when it serves stale flights, so `updatedAt` says
+  when the flights were read, not when the response was built. `JetService`
+  still takes the year from the clock.
 - Every `FlightSource` must satisfy the contract documented in `ports.ts`.
   `tests/jet/flight-source.contract.ts` (`describeFlightSource`) enforces it
   for each source. `tests/jet/fakes.ts` provides `InMemoryFlightSource`, the
@@ -284,6 +288,9 @@ WikimediaPageviewSource → CachedPageviewSource (4 h TTL, stale across keys, 1 
   error. After a failure it waits a minute (`retryAfterMs`) before asking
   Wikimedia again, so a client looping on `/hype` during an outage makes
   one upstream call a minute.
+- `WikimediaPageviewSource` stamps its result with `readAt` from the clock.
+  The cache keeps that stamp when it serves stale data, so `updatedAt` says
+  when the views were read, not when the response was built.
 - `HypeService` asks for the 365 days ending yesterday (UTC) and computes the
   stats (total, median, peak) and the top 5 spikes, each at least 7 days from
   any bigger one. The median is rounded to whole views, and `timesMedian` is
