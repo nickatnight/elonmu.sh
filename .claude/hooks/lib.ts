@@ -1,5 +1,3 @@
-// Pure helpers shared by the Claude Code hooks in this folder. The hook
-// scripts do the I/O; everything here is testable without spawning anything.
 import path from 'node:path';
 
 const BIOME_EXTENSIONS = new Set([
@@ -12,8 +10,6 @@ const BIOME_EXTENSIONS = new Set([
   '.yaml'
 ]);
 
-// Whether the format-on-edit hook should run Biome on this file: a type Biome
-// handles, inside the project.
 export const isBiomeTarget = (
   filePath: string,
   projectDir: string
@@ -51,7 +47,6 @@ export type Verdict = { ok: true } | { ok: false; reason: string };
 
 const fail = (reason: string): Verdict => ({ ok: false, reason });
 
-// Checks a commit subject against the Conventional Commits rules in CLAUDE.md.
 export const checkSubject = (subject: string): Verdict => {
   const summary = SUBJECT.exec(subject)?.[1];
 
@@ -118,8 +113,6 @@ const unescapeDoubleQuoted = (text: string): string =>
 
 const firstLine = (text: string): string => text.split('\n')[0].trim();
 
-// The subject of the first `git commit` in a shell command, or null when the
-// command isn't a commit or its message can't be read from the command line.
 export const extractSubject = (command: string): string | null => {
   const commit = GIT_COMMIT.exec(command);
 
@@ -159,11 +152,8 @@ export const extractSubject = (command: string): string | null => {
   return null;
 };
 
-// One string field of the hook's `tool_input`, from the JSON Claude Code pipes
-// to stdin. Null when stdin isn't JSON or the field is missing: hooks fail open.
 export const readToolInput = async (field: string): Promise<string | null> => {
   try {
-    // Safe on any JSON value: `?.` stops at null, and primitives yield undefined.
     const value: unknown = JSON.parse(await Bun.stdin.text())?.tool_input?.[
       field
     ];
