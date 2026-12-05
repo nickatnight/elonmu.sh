@@ -110,8 +110,19 @@ describe('GET /api/news', () => {
     });
   });
 
-  it('returns 500 for non-Axios errors', async () => {
+  it('returns 200 with an error when NewsAPI sends no usable articles', async () => {
     const get = resolving({ articles: [] });
+
+    expect(await getApi(get)).toEqual({
+      status: 200,
+      body: {
+        error: 'There was an error with NewsAPI. Please try again later.'
+      }
+    });
+  });
+
+  it('returns 500 for non-Axios errors', async () => {
+    const get = rejecting(new TypeError('boom'));
 
     expect(await getApi(get)).toEqual({
       status: 500,

@@ -1,4 +1,5 @@
 import type { Article } from '../../domain';
+import { NewsUpstreamError } from '../../ports';
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
@@ -34,17 +35,22 @@ const toArticle = (raw: unknown): Article | null => {
   };
 };
 
+const badResponse = (detail: string) =>
+  new NewsUpstreamError('bad-response', {
+    cause: new Error(`newsapi: ${detail}`)
+  });
+
 export const parseArticles = (body: unknown): Article[] => {
   const raw = isObject(body) ? body.articles : undefined;
 
-  if (!Array.isArray(raw)) throw new Error('newsapi: no articles in the body');
+  if (!Array.isArray(raw)) throw badResponse('no articles in the body');
 
   const articles = raw
     .map(toArticle)
     .filter((article): article is Article => article !== null);
 
   if (articles.length === 0)
-    throw new Error(`newsapi: none of ${raw.length} articles can be shown`);
+    throw badResponse(`none of ${raw.length} articles can be shown`);
 
   return articles;
 };

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { NewsUpstreamError } from '../../src/news/ports';
 import { parseArticles } from '../../src/news/sources/newsapi/parse';
 import { newsApiArticle } from '../fixtures';
 
@@ -19,8 +20,11 @@ describe('parseArticles', () => {
       'articles none of which can be shown',
       body({ ...newsApiArticle, title: null }, { url: 'https://x.test' })
     ]
-  ])('throws on %s', (_name, input) => {
-    expect(() => parseArticles(input)).toThrow();
+  ])('throws a bad-response upstream error on %s', (_name, input) => {
+    const parse = () => parseArticles(input);
+
+    expect(parse).toThrow(NewsUpstreamError);
+    expect(parse).toThrow(expect.objectContaining({ failure: 'bad-response' }));
   });
 
   it.each([
