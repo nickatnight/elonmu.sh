@@ -133,4 +133,8 @@ describe('script budgets', () => {
   it('keeps orbits.js at or under 4 KB', () => {
     expect(scriptSize('orbits.js')).toBeLessThanOrEqual(4 * KB);
   });
+
+  it('keeps globe.js at or under 4 KB', () => {
+    expect(scriptSize('globe.js')).toBeLessThanOrEqual(4 * KB);
+  });
 });
