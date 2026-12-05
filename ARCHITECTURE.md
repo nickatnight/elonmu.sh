@@ -235,9 +235,10 @@ BlueskyFlightSource â†’ CachedFlightSource (5 min TTL, serves stale on error) â†
   `tests/jet/scene.test.ts`. It calls `loadGlobe` from `globe.js`, a module
   it shares with `starlink.js`. After `load`, `loadGlobe` lazy-loads the
   vendored globe.gl and, at the same time, runs the `/api/jet/flights` fetch
-  that `jet.js` passes it. When WebGL or globe.gl is missing, it shows the
-  page's fallback note instead. `autoRotate` in the same module sets up the
-  globe's controls.
+  that `jet.js` passes it. When WebGL is unavailable or globe.gl loads
+  without defining `Globe`, it shows the page's fallback note instead. When
+  the script, the fetch or the parse fails, it shows nothing. `autoRotate` in
+  the same module sets up the globe's controls.
 - `tests/jet/budgets.test.ts` caps the size of the vendored script and the
   globe images.
 
@@ -515,6 +516,17 @@ recorded here as reasons, so they aren't re-decided by accident.
   process, and a restart costs at most one request per catalogue). The skip
   is an explicit variable set by the `dev` script, not a guess at whether
   `--watch` is on, so a test can pin it.
+- `/jet` and `/starlink` load their globe through one shared module,
+  `globe.js` (issue #87, Gate 1). It costs each globe page one more request,
+  revalidated on every visit like `orbits.js`, because `asset()` can't hash
+  a relative import. Ruled out: an import map or a bundler to hash it (more
+  machinery than one small module needs), and sharing only the four helpers
+  and `autoRotate` (the spec estimated about 50 duplicated lines removed
+  that way, against about 70 with the start-up sequence). `jet.js` now warms
+  its texture with `new Image()` too. Each page passes `loadGlobe` a
+  `request` thunk rather than a URL, so its one `fetch` call stays in the
+  page script, where the "fetches only its own API" scan on `starlink.js`
+  reads it.
 
 ### The propagator (`orbits.js`)
 
