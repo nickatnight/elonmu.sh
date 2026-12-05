@@ -113,7 +113,7 @@ describe('CachedValue', () => {
       return new Error('upstream: bad-response', { cause });
     };
 
-    it('logs the cause message, and nothing else from the cause, when serving stale', async () => {
+    it("logs only the cause's message when it serves a stale value", async () => {
       const { clock, logger, cache, source } = setup();
       const error = failed();
 

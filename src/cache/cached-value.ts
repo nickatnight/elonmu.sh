@@ -81,7 +81,8 @@ export class CachedValue<T> {
   private recover(err: unknown, fallback: Entry<T> | null): T {
     const { logger, messages } = this.options;
     const error = err instanceof Error ? err.message : String(err);
-    // Only the cause's message: an axios cause holds the request's API key.
+    // Log only the cause's message, because an axios cause holds the
+    // request's API key.
     const cause =
       err instanceof Error && err.cause instanceof Error
         ? { cause: err.cause.message }

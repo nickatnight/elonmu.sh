@@ -30,7 +30,7 @@ describe('parseArticles', () => {
       'none of 2 articles can be shown'
     ]
   ])(
-    'throws a bad-response upstream error on %s, with the detail on its cause',
+    'throws a bad-response upstream error on %s and says why in its cause',
     (_name, input, detail) => {
       const parse = () => parseArticles(input);
 
