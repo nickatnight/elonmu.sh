@@ -271,18 +271,26 @@ describe('the globe script', () => {
 
 describe('client modules imported by a relative URL', () => {
   const jsDir = path.join(import.meta.dir, '../../src/public/static/js');
+  const importsOf = (file: string) =>
+    [
+      ...readFileSync(path.join(jsDir, file), 'utf8').matchAll(
+        /(?:from|import\()\s*'\.\/([\w.-]+\.js)'/g
+      )
+    ].map(([, target]) => target);
   const relativeImports = readdirSync(jsDir)
     .filter((file) => file.endsWith('.js'))
-    .flatMap((file) =>
-      [
-        ...readFileSync(path.join(jsDir, file), 'utf8').matchAll(
-          /(?:from|import\()\s*'\.\/([\w.-]+\.js)'/g
-        )
-      ].map(([, target]) => target)
-    );
+    .flatMap(importsOf);
 
   it('include orbits.js, which starlink.js imports without a content hash', () => {
     expect(relativeImports).toContain('orbits.js');
+  });
+
+  it('include globe.js, which every globe page imports', () => {
+    for (const page of ['starlink.js'])
+      expect({ page, imports: importsOf(page) }).toEqual({
+        page,
+        imports: expect.arrayContaining(['globe.js'])
+      });
   });
 
   it('are revalidated on every visit, so a deploy reaches returning visitors', async () => {
@@ -308,8 +316,14 @@ describe('client modules imported by a relative URL', () => {
 });
 
 describe('starlink assets stay off the home page', () => {
-  it('never loads globe.gl, starlink.js, orbits.js or starlink.css on the home page', () => {
-    for (const file of ['globe.gl', 'starlink.js', 'orbits.js', 'starlink.css'])
+  it('never loads globe.gl, starlink.js, orbits.js, globe.js or starlink.css on the home page', () => {
+    for (const file of [
+      'globe.gl',
+      'starlink.js',
+      'orbits.js',
+      'globe.js',
+      'starlink.css'
+    ])
       expect({ file, loaded: home.includes(file) }).toEqual({
         file,
         loaded: false

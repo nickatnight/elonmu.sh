@@ -21,10 +21,13 @@ const publicDir = path.join(__dirname, 'public');
 const CRAWLER_FILES = new Set(
   ['robots.txt', 'sitemap.xml'].map((file) => path.join(publicDir, file))
 );
-// starlink.js imports this module by a relative URL, which asset() cannot
-// hash, so browsers must revalidate it rather than keep it for a year.
+// The page scripts import these modules by a relative URL, which asset()
+// cannot hash, so browsers must revalidate them rather than keep them for a
+// year.
 const UNHASHED_MODULES = new Set(
-  ['static/js/orbits.js'].map((file) => path.join(publicDir, file))
+  ['static/js/orbits.js', 'static/js/globe.js'].map((file) =>
+    path.join(publicDir, file)
+  )
 );
 
 const assetUrls = new Map<string, string>();
