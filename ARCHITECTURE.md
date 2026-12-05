@@ -232,8 +232,11 @@ BlueskyFlightSource â†’ CachedFlightSource (5 min TTL, serves stale on error) â†
   `TEASER_SIZE`. A test checks that they match.
 - On the client, `src/public/static/js/jet.js` is a vanilla ES module with
   JSDoc types, which tsc checks. It is unit-tested in
-  `tests/jet/scene.test.ts`. It lazy-loads the vendored globe.gl and fetches
-  `/api/jet/flights`.
+  `tests/jet/scene.test.ts`. It calls `loadGlobe` from `globe.js` (shared
+  with `starlink.js`), which lazy-loads the vendored globe.gl after `load`
+  while `jet.js` fetches `/api/jet/flights`, and shows the page's fallback
+  note when WebGL or globe.gl is missing. `autoRotate` in the same module
+  sets up the globe's controls.
 - `tests/jet/budgets.test.ts` caps the size of the vendored script and the
   globe images.
 
@@ -548,15 +551,17 @@ top level. `positionAt(sat, date)` returns `{ lat, lng, altKm }`:
   percentage height on a grid item's image resolves to `auto`. A page test
   ties the percentage to `HOME_VIEW`'s altitude and its centre to
   `TEASER_VIEW`, so the hand-off doesn't jump.
-- `starlink.js` is only emitted when the orbits loaded. After `load`, it
-  fetches `/api/starlink` and the vendored globe.gl together and starts the
-  chosen texture's download with `new Image()`, so three.js later finds it in
-  the cache. It then draws all satellites as one `particlesData` set (one
+- `starlink.js` is only emitted when the orbits loaded. Through `loadGlobe`
+  in `globe.js`, after `load` it fetches `/api/starlink` and the vendored
+  globe.gl together and starts the chosen texture's download with
+  `new Image()`, so three.js later finds it in the cache. `jet.js` loads the
+  same way. `starlink.js` then draws all satellites as one `particlesData` set (one
   `THREE.Points`). It reuses one array of particles, so globe.gl updates the
   same object instead of creating a new one.
-- `starlink.js` imports `orbits.js` by a relative URL, which `asset()` can't
-  hash. `src/app.ts` serves that file with `Cache-Control: no-cache` (a 304
-  on repeat visits), and a page test checks every relative import under
+- `starlink.js` imports `orbits.js`, and both `starlink.js` and `jet.js`
+  import `globe.js`, by a relative URL, which `asset()` can't hash.
+  `src/app.ts` serves those files with `Cache-Control: no-cache` (a 304 on
+  repeat visits), and a page test checks every relative import under
   `static/js`.
 - At that zoom a satellite at 7.6 km/s moves about 0.24 px a second, so
   positions advance once a second. Each second's update is spread over four
