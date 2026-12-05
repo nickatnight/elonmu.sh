@@ -21,9 +21,6 @@ const publicDir = path.join(__dirname, 'public');
 const CRAWLER_FILES = new Set(
   ['robots.txt', 'sitemap.xml'].map((file) => path.join(publicDir, file))
 );
-// The page scripts import these modules by a relative URL, which asset()
-// cannot hash, so browsers must revalidate them rather than keep them for a
-// year.
 const UNHASHED_MODULES = new Set(
   ['static/js/orbits.js', 'static/js/globe.js'].map((file) =>
     path.join(publicDir, file)
