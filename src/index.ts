@@ -18,7 +18,8 @@ createApp({
   hype: createHypeModule(),
   doge: createDogeModule(),
   news: createNewsModule(),
-  starlink
+  starlink,
+  umamiWebsiteId: process.env.UMAMI_WEBSITE_ID || undefined
 }).listen(port, () => {
   console.log(`⚡️[server]: Server is running at http://localhost:${port}`);
 });

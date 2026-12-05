@@ -13,30 +13,36 @@ const GLOBE_GL_STYLES = [
   "'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='"
 ];
 
-const csp = [
-  "default-src 'self'",
-  "script-src 'self'",
-  `style-src 'self' ${GLOBE_GL_STYLES.join(' ')}`,
-  "img-src 'self' https:",
-  "media-src 'self'",
-  "connect-src 'self'",
-  "manifest-src 'self'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'"
-].join('; ');
+const UMAMI_SCRIPT_ORIGIN = 'https://cloud.umami.is';
+const UMAMI_EVENT_ORIGIN = 'https://gateway.umami.is';
 
-const headers: Record<string, string> = {
-  'Content-Security-Policy': csp,
-  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
-  'X-Content-Type-Options': 'nosniff',
-  'Referrer-Policy': 'strict-origin-when-cross-origin',
-  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
-  'Cross-Origin-Opener-Policy': 'same-origin'
-};
+const cspFor = (umami: boolean): string =>
+  [
+    "default-src 'self'",
+    umami ? `script-src 'self' ${UMAMI_SCRIPT_ORIGIN}` : "script-src 'self'",
+    `style-src 'self' ${GLOBE_GL_STYLES.join(' ')}`,
+    "img-src 'self' https:",
+    "media-src 'self'",
+    umami ? `connect-src 'self' ${UMAMI_EVENT_ORIGIN}` : "connect-src 'self'",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'"
+  ].join('; ');
 
-export const securityHeaders: RequestHandler = (_req, res, next) => {
-  res.set(headers);
-  next();
+export const securityHeaders = (umamiWebsiteId?: string): RequestHandler => {
+  const headers: Record<string, string> = {
+    'Content-Security-Policy': cspFor(Boolean(umamiWebsiteId)),
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    'Cross-Origin-Opener-Policy': 'same-origin'
+  };
+
+  return (_req, res, next) => {
+    res.set(headers);
+    next();
+  };
 };

@@ -7,3 +7,6 @@
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
 
     <link rel="stylesheet" href="<%= asset('static/css/main.css') %>" />
+<%_ if (umamiWebsiteId) { _%>
+    <script async src="https://cloud.umami.is/script.js" data-website-id="<%= umamiWebsiteId %>"></script>
+<%_ } _%>
