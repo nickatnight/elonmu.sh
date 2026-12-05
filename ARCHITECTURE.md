@@ -236,9 +236,10 @@ BlueskyFlightSource â†’ CachedFlightSource (5 min TTL, serves stale on error) â†
   it shares with `starlink.js`. After `load`, `loadGlobe` lazy-loads the
   vendored globe.gl and, at the same time, runs the `/api/jet/flights` fetch
   that `jet.js` passes it. When WebGL is unavailable or globe.gl loads
-  without defining `Globe`, it shows the page's fallback note instead. When
-  the script, the fetch or the parse fails, it shows nothing. `autoRotate` in
-  the same module sets up the globe's controls.
+  without defining `Globe`, it shows the page's fallback note instead. If
+  globe.gl fails to load, or the fetch or its JSON parse fails, it shows
+  neither the globe nor the note. `autoRotate` in the same module sets up the
+  globe's controls.
 - `tests/jet/budgets.test.ts` caps the size of the vendored script and the
   globe images.
 
@@ -517,16 +518,19 @@ recorded here as reasons, so they aren't re-decided by accident.
   is an explicit variable set by the `dev` script, not a guess at whether
   `--watch` is on, so a test can pin it.
 - `/jet` and `/starlink` load their globe through one shared module,
-  `globe.js` (issue #87, Gate 1). It costs each globe page one more request,
-  revalidated on every visit like `orbits.js`, because `asset()` can't hash
-  a relative import. Ruled out: an import map or a bundler to hash it (more
-  machinery than one small module needs), and sharing only the four helpers
-  and `autoRotate` (the spec estimated about 50 duplicated lines removed
-  that way, against about 70 with the start-up sequence). `jet.js` now warms
-  its texture with `new Image()` too. Each page passes `loadGlobe` a
-  `request` thunk rather than a URL, so its one `fetch` call stays in the
-  page script, where the "fetches only its own API" scan on `starlink.js`
-  reads it.
+  `globe.js` (issue #87, Gate 1). That costs each globe page one more
+  request. Because `asset()` can't hash a relative import, the browser
+  revalidates `globe.js` on every visit, as it does `orbits.js`. Two options
+  were ruled out. An import map or a bundler could hash it, but that is more
+  machinery than one small module needs. Sharing only the four helpers
+  (`hasWebGL`, `showFallback`, `afterLoad`, `loadScript`) and `autoRotate`
+  would remove about 50 duplicated lines, by the spec's estimate. Sharing the
+  start-up sequence as well removes about 70. Because the start-up sequence
+  is shared, `jet.js` also preloads its globe texture with `new Image()`, as
+  `starlink.js` did before. Each page passes `loadGlobe` a `request`
+  function instead of a URL. That keeps the page's one `fetch` call in the
+  page script, where the test that checks `starlink.js` fetches only its own
+  API can find it.
 
 ### The propagator (`orbits.js`)
 
