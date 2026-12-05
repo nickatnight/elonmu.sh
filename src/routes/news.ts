@@ -7,15 +7,12 @@ import {
 } from '../news/ports';
 import { upstreamFailure } from './upstream-failure';
 
+const NEWSAPI_ERROR =
+  'There was an error with NewsAPI. Please try again later.';
+
 const FAILURES: Record<NewsFailure, { upstream: boolean; error: string }> = {
-  'error-response': {
-    upstream: true,
-    error: 'There was an error with NewsAPI. Please try again later.'
-  },
-  'bad-response': {
-    upstream: true,
-    error: 'There was an error with NewsAPI. Please try again later.'
-  },
+  'error-response': { upstream: true, error: NEWSAPI_ERROR },
+  'bad-response': { upstream: true, error: NEWSAPI_ERROR },
   'no-response': {
     upstream: true,
     error: 'There was an error with request. Please try again later.'
