@@ -145,6 +145,36 @@ describe('arcPath', () => {
     ).toBeLessThan(rounding);
   });
 
+  it('follows the equator between two equator points', () => {
+    const view = { lat: 0, lon: 45 };
+    const pts = pathPoints(
+      arcPath({ lat: 0, lon: 0 }, { lat: 0, lon: 90 }, view)
+    );
+
+    expect(pts.length).toBeGreaterThan(2);
+
+    for (const { y } of pts) {
+      expect(y).toBeCloseTo(centre, 1);
+    }
+
+    expect(Math.min(...pts.map((p) => p.x))).toBeLessThan(centre);
+    expect(Math.max(...pts.map((p) => p.x))).toBeGreaterThan(centre);
+  });
+
+  it('bends poleward between two mid-latitude points, unlike a straight line', () => {
+    const newYork = { lat: 40.7, lon: -74 };
+    const madrid = { lat: 40.4, lon: -3.7 };
+    const view = { lat: 40, lon: -39 };
+    const pts = pathPoints(arcPath(newYork, madrid, view));
+    const topmost = Math.min(...pts.map((p) => p.y));
+    const higherEnd = Math.min(
+      orthographic(newYork, view).y,
+      orthographic(madrid, view).y
+    );
+
+    expect(topmost).toBeLessThan(higherEnd - 2);
+  });
+
   it('draws nothing for a flight that starts and ends in the same place', () => {
     expect(arcPath(places.tokyo, places.tokyo)).toBe('');
     expect(arcPath(places.austin, places.austin)).toBe('');
