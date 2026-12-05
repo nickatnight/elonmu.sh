@@ -11,9 +11,9 @@ bundler. Bun runs the TypeScript directly.
   `bun run dev` sets. `tests/index.test.ts` tests it and the two scripts.
   `src/app.ts` exports `createApp({ jet, hype, doge, news, starlink,
   services, umamiWebsiteId })`, so tests can inject fakes and start the app
-  on a random port with `startTestServer` (`tests/helpers.ts`). `src/index.ts`
-  is the only reader of `UMAMI_WEBSITE_ID` and passes it as
-  `umamiWebsiteId`, with an empty value counting as unset.
+  on a random port with `startTestServer` (`tests/helpers.ts`). Only
+  `src/index.ts` reads `UMAMI_WEBSITE_ID`. It passes the value to
+  `createApp` as `umamiWebsiteId` and treats an empty string as unset.
 - Any module a test leaves out is the real one. A test that follows nav links
   or card links must pass a fake for every page it reaches.
   `tests/setup/network-guard.ts`, preloaded from `bunfig.toml`, catches a
@@ -62,9 +62,10 @@ bundler. Bun runs the TypeScript directly.
   at runtime, which are allowed by sha256 hash. Upgrading globe.gl means
   recomputing those hashes. `securityHeaders(umamiWebsiteId)` builds the
   headers once per app. With an ID, it adds `https://cloud.umami.is` to
-  `script-src` and `https://gateway.umami.is` to `connect-src`, and
-  `src/views/partials/head-assets.ejs` loads Umami's `script.js` with `async`
-  on every page. Without one, neither appears.
+  `script-src` and `https://gateway.umami.is` to `connect-src`.
+  `src/views/partials/head-assets.ejs` also loads Umami's `script.js`, with
+  `async`, on every page. Without an ID, the CSP has no Umami origins and no
+  page loads the script.
 - `bun run typecheck` checks the browser JS in `src/public/static/js/`
   against its JSDoc types (`checkJs`), with one `tsconfig.json` for the
   whole program. Its `lib` includes `DOM` and `DOM.Iterable`, so server code
