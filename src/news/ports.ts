@@ -16,7 +16,11 @@ export interface NewsQuery {
   random(): Promise<Article>;
 }
 
-export type NewsFailure = 'error-response' | 'no-response' | 'not-sent';
+export type NewsFailure =
+  | 'error-response'
+  | 'bad-response'
+  | 'no-response'
+  | 'not-sent';
 
 export class NewsUpstreamError extends Error {
   constructor(

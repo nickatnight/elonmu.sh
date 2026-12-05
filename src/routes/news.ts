@@ -12,6 +12,10 @@ const FAILURES: Record<NewsFailure, { upstream: boolean; error: string }> = {
     upstream: true,
     error: 'There was an error with NewsAPI. Please try again later.'
   },
+  'bad-response': {
+    upstream: true,
+    error: 'There was an error with NewsAPI. Please try again later.'
+  },
   'no-response': {
     upstream: true,
     error: 'There was an error with request. Please try again later.'
