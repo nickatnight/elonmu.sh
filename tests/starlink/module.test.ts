@@ -6,24 +6,7 @@ import { createStarlinkModule } from '../../src/starlink/index';
 import { GP_URL } from '../../src/starlink/sources/celestrak/celestrak-orbit-source';
 import { SATCAT_URL } from '../../src/starlink/sources/celestrak/celestrak-reentry-source';
 import { FakeClock, FakeLogger, inTimeZone } from '../fakes';
-import gpCapture from '../fixtures/celestrak-starlink-gp.json';
-import satcatCapture from '../fixtures/celestrak-starlink-satcat.json';
-
-const captures: Record<string, unknown> = {
-  [GP_URL]: gpCapture,
-  [SATCAT_URL]: satcatCapture
-};
-
-const recordingGet = () => {
-  const requests: { url: string; config: HttpConfig }[] = [];
-  const get = async (url: string, config: HttpConfig) => {
-    requests.push({ url, config });
-
-    return { data: captures[url] };
-  };
-
-  return { get, requests };
-};
+import { recordingGet } from './fakes';
 
 describe('createStarlinkModule', () => {
   it('calls CelesTrak with the site User-Agent, a 10 s timeout, a 16 MB cap and no redirects', async () => {
