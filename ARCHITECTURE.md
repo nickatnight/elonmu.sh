@@ -111,8 +111,11 @@ changed, which shows the move kept its behaviour.
   shares one in-flight load between concurrent callers. When a load fails it
   serves the last good value and logs the `stale` message, or logs the
   `empty` message and throws if there is nothing to serve. Callers pass in
-  both messages. By default a value is only served stale for its own key;
-  `staleAcrossKeys` lets a new key fall back to the previous key's value.
+  both messages. Either warning also logs the error's message and, if the
+  error has a cause, the cause's message. It never logs the cause itself,
+  because an axios cause holds the request headers, API key included. By
+  default a value is only served stale for its own key; `staleAcrossKeys`
+  lets a new key fall back to the previous key's value.
   Jet leaves it off, so last year's flights are never served for a new year.
   Hype turns it on, because its key is a day that changes at midnight UTC.
   `retryAfterMs` is opt-in: after a failed load, no new load starts for that
@@ -143,13 +146,20 @@ NewsApiArticleSource → CachedArticleSource (15 min TTL, one key, 1 min retry) 
   nothing past the composition root sees axios. When it is created with an
   empty key it logs one warning that `NEWS_API_KEY` is not set, because
   NewsAPI would refuse every request. `src/routes/news.ts` maps
-  each failure to the error body `/api/news` has always sent, through a
-  lookup table. Any other error is a 500.
+  each failure to its error body through a lookup table. `/api/news`
+  answers with a 200 when NewsAPI caused the failure, which is every failure
+  except `not-sent`. It answers with a 500 for `not-sent` and for any error
+  that is not a `NewsUpstreamError`.
 - `sources/newsapi/parse.ts` turns NewsAPI's `articles` into `Article`s
   (`source`, `title`, `description`, `url`, `urlImage`, `publishDate`).
   NewsAPI field names (`urlToImage`, `publishedAt`, `source.name`) stay in
-  the adapter. An article missing a required string is skipped. A body with
-  no usable article throws, so an empty page is never cached.
+  the adapter. An article missing a required string is skipped. If the body
+  has no usable article, `parseArticles` throws a `NewsUpstreamError` whose
+  `failure` is `bad-response`. The error's `cause` gives the reason, either
+  "no articles in the body" or "none of N articles can be shown". Because it
+  throws, `CachedArticleSource` never caches an empty page. With no cached
+  page to fall back on, `/api/news` sends the same 200 error body as when
+  NewsAPI returns an error status.
 - `CachedArticleSource` caches NewsAPI's latest page. `NewsService` picks
   one article per request with an injected `Math.random`, so responses vary
   while NewsAPI is called at most once per 15 minutes when healthy and once
