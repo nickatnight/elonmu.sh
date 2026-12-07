@@ -1,4 +1,4 @@
-import type { Attribution, Flight, JetSnapshot, Place } from './domain';
+import type { Attribution, FlightLog, JetSnapshot, Place } from './domain';
 
 export interface FlightSource {
   readonly attribution: Attribution;
@@ -10,9 +10,11 @@ export interface FlightSource {
    * 4. timestamps parse as ISO dates
    * 5. `status: 'airborne'` implies `to === null && landedAt === null`
    * 6. `sourceUrl` is `https:` or null
-   * 7. throws on upstream failure; never returns partial data silently
+   * 7. carries only readAt and the flights' domain fields
+   * 8. readAt is when the flights were read, an ISO 8601 UTC timestamp
+   * 9. throws on upstream failure; never returns partial data silently
    */
-  fetchFlights(since: Date): Promise<Flight[]>;
+  fetchFlights(since: Date): Promise<FlightLog>;
 }
 
 export interface PlaceResolver {

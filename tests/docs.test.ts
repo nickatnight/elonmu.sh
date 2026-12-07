@@ -152,16 +152,20 @@ describe('GET /docs', () => {
     }
   });
 
-  it.each(['jet-tracker', 'hype-meter'])(
-    'describes updatedAt on %s as the response time, since its data is cached',
-    (id) => {
-      const description = block(id).match(
-        /<tr><td><code>updatedAt<\/code><\/td><td>[^<]*<\/td><td>([^<]*)<\/td>/
-      )?.[1];
+  it.each([
+    ['jet-tracker', 'When the flights were read, ISO 8601'],
+    ['hype-meter', 'When the views were read, ISO 8601'],
+    [
+      'starlink-globe',
+      'When the older of the two catalogues was read, ISO 8601'
+    ]
+  ])('describes updatedAt on %s as the read time', (id, expected) => {
+    const description = block(id).match(
+      /<tr><td><code>updatedAt<\/code><\/td><td>[^<]*<\/td><td>([^<]*)<\/td>/
+    )?.[1];
 
-      expect(description).toBe('When this response was built, ISO 8601');
-    }
-  );
+    expect(description).toBe(expected);
+  });
 
   it('says where an example is trimmed', () => {
     expect(textOf(block('jet-tracker'))).toContain('trimmed');

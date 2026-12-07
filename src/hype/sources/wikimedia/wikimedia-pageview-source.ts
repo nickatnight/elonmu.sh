@@ -1,5 +1,5 @@
-import type { HttpGet } from '../../../ports';
-import { type DayViews, isoDate } from '../../domain';
+import type { Clock, HttpGet } from '../../../ports';
+import { isoDate, type PageviewLog } from '../../domain';
 import type { PageviewSource } from '../../ports';
 import { parseItems } from './parse';
 
@@ -12,15 +12,16 @@ export const rangeUrl = (from: Date, to: Date): string =>
   `${DAILY_USER_VIEWS}/${compact(from)}/${compact(to)}`;
 
 export class WikimediaPageviewSource implements PageviewSource {
-  constructor(private readonly deps: { http: HttpGet }) {}
+  constructor(private readonly deps: { http: HttpGet; clock: Clock }) {}
 
-  async fetchDays(from: Date, to: Date): Promise<DayViews[]> {
+  async fetchDays(from: Date, to: Date): Promise<PageviewLog> {
     const body = await this.deps.http<{ items?: unknown }>(rangeUrl(from, to));
     const first = isoDate(from);
     const last = isoDate(to);
-
-    return parseItems(body?.items).filter(
+    const days = parseItems(body?.items).filter(
       (d) => d.date >= first && d.date <= last
     );
+
+    return { readAt: this.deps.clock.now().toISOString(), days };
   }
 }

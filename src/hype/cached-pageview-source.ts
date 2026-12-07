@@ -1,13 +1,13 @@
 import { CachedValue } from '../cache/cached-value';
 import type { Clock, Logger } from '../ports';
-import { type DayViews, isoDate } from './domain';
+import { isoDate, type PageviewLog } from './domain';
 import type { PageviewSource } from './ports';
 
 const TTL_MS = 4 * 60 * 60_000;
 const RETRY_AFTER_MS = 60_000;
 
 export class CachedPageviewSource implements PageviewSource {
-  private readonly cache: CachedValue<DayViews[]>;
+  private readonly cache: CachedValue<PageviewLog>;
 
   constructor(
     private readonly inner: PageviewSource,
@@ -27,7 +27,7 @@ export class CachedPageviewSource implements PageviewSource {
     });
   }
 
-  fetchDays(from: Date, to: Date): Promise<DayViews[]> {
+  fetchDays(from: Date, to: Date): Promise<PageviewLog> {
     return this.cache.get(isoDate(to), () => this.inner.fetchDays(from, to));
   }
 }
