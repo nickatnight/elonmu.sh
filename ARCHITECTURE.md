@@ -261,7 +261,7 @@ BlueskyFlightSource â†’ CachedFlightSource (5 min TTL, serves stale on error) â†
 - On the client, `src/public/static/js/jet.js` is a vanilla ES module with
   JSDoc types, which tsc checks. It is unit-tested in
   `tests/jet/scene.test.ts`. It calls `loadGlobe` from `globe.js`, a module
-  it shares with `starlink.js`. Once the Earth image in the pane has decoded,
+  it shares with `starlink.js`. Once the page's Earth image has decoded,
   `loadGlobe` lazy-loads the vendored globe.gl. At the same time it runs the
   `/api/jet/flights` fetch that `jet.js` passes it. When WebGL is unavailable
   or globe.gl loads without defining `Globe`, it shows the page's fallback
@@ -603,15 +603,15 @@ top level. `positionAt(sat, date)` returns `{ lat, lng, altKm }`:
   `TEASER_VIEW`, so the hand-off doesn't jump.
 - `starlink.js` is only emitted when the orbits loaded. `starlink.js` calls
   `loadGlobe` from `globe.js`. Once the still Earth has decoded, `loadGlobe`
-  fetches `/api/starlink` and the vendored globe.gl together. It waits for
-  the still instead of the window's `load` event. `load` doesn't fire until
-  every async script has loaded, so a script whose server never responds,
-  such as Umami's on a hung connection, delays it forever (#97). It also
-  starts the chosen texture's download with `new Image()`, so three.js later
-  finds the texture in the cache. `jet.js` loads its globe the same way.
-  `starlink.js` then draws all satellites as one `particlesData` set (one
-  `THREE.Points`). It reuses one array of particles, so globe.gl updates the
-  same object instead of creating a new one.
+  fetches `/api/starlink` and the vendored globe.gl together. `loadGlobe`
+  waits for the still instead of the window's `load` event, because `load`
+  waits for every async script. If a script's server never responds, as
+  Umami's can on a hung connection, `load` never fires (#97). `loadGlobe`
+  also starts the chosen texture's download with `new Image()`, so three.js
+  later finds the texture in the cache. `jet.js` loads its globe the same
+  way. `starlink.js` then draws all satellites as one `particlesData` set
+  (one `THREE.Points`). It reuses one array of particles, so globe.gl updates
+  the same object instead of creating a new one.
 - `starlink.js` imports `orbits.js`, and both `starlink.js` and `jet.js`
   import `globe.js`. These imports use relative URLs, which `asset()` can't
   hash. `src/app.ts` serves `orbits.js` and `globe.js` with
