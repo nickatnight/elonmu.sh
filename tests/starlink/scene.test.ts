@@ -184,23 +184,18 @@ describe('starlink.js', () => {
 });
 
 describe('globe.js', () => {
-  it('writes to the page with textContent only and fetches nothing itself', () => {
-    const source = readFileSync(
-      path.join(import.meta.dir, '../../src/public/static/js/globe.js'),
-      'utf8'
-    );
+  const source = readFileSync(
+    path.join(import.meta.dir, '../../src/public/static/js/globe.js'),
+    'utf8'
+  );
 
+  it('writes to the page with textContent only and fetches nothing itself', () => {
     expect(source).not.toMatch(
       /innerHTML|outerHTML|insertAdjacentHTML|fetch\(/
     );
   });
 
   it('never waits on the window load event', () => {
-    const source = readFileSync(
-      path.join(import.meta.dir, '../../src/public/static/js/globe.js'),
-      'utf8'
-    );
-
     expect(source).not.toMatch(/readyState|'load'/);
   });
 });
