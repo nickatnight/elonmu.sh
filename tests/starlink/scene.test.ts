@@ -226,13 +226,13 @@ describe('afterStillDecodes', () => {
     expect(started).toBe(true);
   });
 
-  it('goes ahead when the still image fails to decode', async () => {
+  it('resolves even when the still image fails to decode', async () => {
     const decode = () => Promise.reject(new Error('EncodingError'));
 
     expect(await afterStillDecodes(paneWith({ decode }))).toBeUndefined();
   });
 
-  it('goes ahead when the pane has no still image', async () => {
+  it('resolves at once when the pane has no still image', async () => {
     expect(await afterStillDecodes(paneWith(null))).toBeUndefined();
   });
 });
