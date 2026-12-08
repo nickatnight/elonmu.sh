@@ -25,12 +25,13 @@ const showFallback = (pane, { className, text }) => {
   pane.append(note);
 };
 
-const afterLoad = () =>
-  document.readyState === 'complete'
-    ? Promise.resolve()
-    : new Promise((resolve) =>
-        window.addEventListener('load', resolve, { once: true })
-      );
+/** @param {HTMLElement} pane */
+export const afterStillDecodes = async (pane) => {
+  await pane
+    .querySelector('img')
+    ?.decode()
+    .catch(() => undefined);
+};
 
 /** @param {string} src */
 const loadScript = (src) =>
@@ -67,7 +68,7 @@ export const loadGlobe = async (pane, { request, parse, fallback }) => {
     return null;
   }
 
-  await afterLoad();
+  await afterStillDecodes(pane);
   new Image().src = texture;
   /** @type {T} */
   let data;
