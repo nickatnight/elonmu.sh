@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { afterStillDecodes } from '../../src/public/static/js/globe.js';
 import {
   EARTH_RADIUS_KM,
   positionAt
@@ -192,6 +193,52 @@ describe('globe.js', () => {
     expect(source).not.toMatch(
       /innerHTML|outerHTML|insertAdjacentHTML|fetch\(/
     );
+  });
+
+  it('never waits on the window load event', () => {
+    const source = readFileSync(
+      path.join(import.meta.dir, '../../src/public/static/js/globe.js'),
+      'utf8'
+    );
+
+    expect(source).not.toMatch(/readyState|'load'/);
+  });
+});
+
+const paneWith = (img: { decode: () => Promise<void> } | null) =>
+  ({ querySelector: () => img }) as unknown as HTMLElement;
+
+const flushMicrotasks = async () => {
+  for (let i = 0; i < 10; i++) await Promise.resolve();
+};
+
+describe('afterStillDecodes', () => {
+  it('waits until the still image has decoded', async () => {
+    let decoded = () => {};
+    const decode = () =>
+      new Promise<void>((resolve) => {
+        decoded = resolve;
+      });
+    let started = false;
+    const wait = afterStillDecodes(paneWith({ decode })).then(() => {
+      started = true;
+    });
+
+    await flushMicrotasks();
+    expect(started).toBe(false);
+    decoded();
+    await wait;
+    expect(started).toBe(true);
+  });
+
+  it('goes ahead when the still image fails to decode', async () => {
+    const decode = () => Promise.reject(new Error('EncodingError'));
+
+    expect(await afterStillDecodes(paneWith({ decode }))).toBeUndefined();
+  });
+
+  it('goes ahead when the pane has no still image', async () => {
+    expect(await afterStillDecodes(paneWith(null))).toBeUndefined();
   });
 });
 
